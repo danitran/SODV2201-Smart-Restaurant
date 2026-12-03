@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs'
 import { query, queryOne } from '../db/pool.js'
 import { conflict, forbidden, invalidFields, notFound, unauthorized } from '../utils/httpError.js'
 import { DIETARY_TAGS, hasErrors, validateProfile, validateRegistration } from '../shared.js'
+import { publish } from './live.js'
 
 const ROLES = ['customer', 'admin']
 const KNOWN_DIETS = new Set(DIETARY_TAGS.map((tag) => tag.id))
@@ -48,6 +49,7 @@ async function insertUser({ name, email, phone, password, role = 'customer' }) {
       role,
       await bcrypt.hash(password, 10),
     ])
+    publish('users')
     return findUserById(result.insertId)
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
@@ -124,6 +126,7 @@ export async function updateUserByAdmin(id, changes = {}) {
     role,
     id,
   ])
+  publish('users')
   return getUser(id)
 }
 
@@ -134,6 +137,7 @@ export async function deleteUser(id, { requestedBy }) {
   }
   await assertNotLastAdmin(user, 'The restaurant needs at least one admin, so this account cannot be deleted.')
   await query('DELETE FROM users WHERE id = ?', [id])
+  publish('users')
   return user
 }
 
@@ -145,6 +149,7 @@ export async function deleteOwnAccount(userId, password) {
   }
   await assertNotLastAdmin(toPublicUser(row), 'The restaurant needs at least one admin, so this account cannot be deleted.')
   await query('DELETE FROM users WHERE id = ?', [userId])
+  publish('users')
 }
 
 export async function listUsers({ search = '', role = '' } = {}) {
