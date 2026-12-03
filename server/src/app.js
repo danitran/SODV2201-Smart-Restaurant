@@ -13,6 +13,7 @@ import { healthRouter } from './routes/health.js'
 import { menuRouter } from './routes/menu.js'
 import { notificationsRouter } from './routes/notifications.js'
 import { ordersRouter } from './routes/orders.js'
+import { reservationsRouter } from './routes/reservations.js'
 import { streamRouter } from './routes/stream.js'
 import { usersRouter } from './routes/users.js'
 
@@ -56,6 +57,7 @@ export function createApp() {
   api.use(usersRouter)
   api.use(menuRouter)
   api.use(ordersRouter)
+  api.use(reservationsRouter)
   api.use(notificationsRouter)
   app.use('/api', api)
   app.use('/api', apiNotFound)
