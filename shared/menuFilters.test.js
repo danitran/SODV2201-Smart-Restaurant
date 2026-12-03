@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MENU_ITEMS } from '../data/menuItems.js'
+import { MENU_ITEMS } from '../src/data/menuItems.js'
 import { filterMenu, readFilters, toSearchParams, DEFAULT_FILTERS } from './menuFilters.js'
 
 const menu = MENU_ITEMS.map((item) => ({ ...item, available: true, isSpecial: Boolean(item.isSpecial) }))

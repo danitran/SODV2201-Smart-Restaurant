@@ -1,4 +1,4 @@
-import { CATEGORIES, DIETARY_TAGS } from '../data/restaurantInfo.js'
+import { CATEGORIES, DIETARY_TAGS } from './restaurantInfo.js'
 
 export const SORT_OPTIONS = [
   { value: 'featured', label: 'Featured' },

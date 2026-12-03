@@ -1,6 +1,6 @@
-import { ORDER_FLOW } from '../../data/restaurantInfo.js'
+import { ORDER_FLOW } from '@shared/restaurantInfo.js'
 import { getStatusLabel } from '../../services/orderService.js'
-import { formatDateTime } from '../../utils/format.js'
+import { formatDateTime } from '@shared/format.js'
 
 export function OrderTracker({ order }) {
   if (order.status === 'cancelled') {

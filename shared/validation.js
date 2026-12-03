@@ -1,4 +1,4 @@
-import { CATEGORIES, DIETARY_TAGS, PRICING, RESERVATION_RULES } from '../data/restaurantInfo.js'
+import { CATEGORIES, DIETARY_TAGS, PRICING, RESERVATION_RULES } from './restaurantInfo.js'
 import { getTimeSlots, isSlotInPast } from './reservations.js'
 import { addDays, parseDateInput, toDateInputValue } from './format.js'
 

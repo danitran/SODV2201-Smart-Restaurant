@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CartContext } from './CartContext.js'
 import { useRestaurant } from './RestaurantContext.js'
 import { readJSON, writeJSON } from '../services/storage.js'
-import { PRICING } from '../data/restaurantInfo.js'
+import { PRICING } from '@shared/restaurantInfo.js'
 
 const CART_KEY = 'basil-brick:cart'
 const ORDER_TYPE_KEY = 'basil-brick:order-type'

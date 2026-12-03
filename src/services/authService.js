@@ -2,7 +2,7 @@ import { ApiError } from './apiError.js'
 import { loadDatabase, updateDatabase } from './database.js'
 import { simulateNetwork } from './network.js'
 import { createId, hashPassword } from '../utils/ids.js'
-import { hasErrors, validateProfile, validateRegistration } from '../utils/validation.js'
+import { hasErrors, validateProfile, validateRegistration } from '@shared/validation.js'
 
 export function toPublicUser(user) {
   if (!user) return null

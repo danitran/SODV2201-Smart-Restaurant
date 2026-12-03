@@ -1,4 +1,4 @@
-import { RESERVATION_RULES } from '../data/restaurantInfo.js'
+import { RESERVATION_RULES } from './restaurantInfo.js'
 import { toDateInputValue } from './format.js'
 
 const toMinutes = (time) => {

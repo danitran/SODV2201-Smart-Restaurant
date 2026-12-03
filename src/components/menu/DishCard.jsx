@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useTilt } from '../../hooks/useTilt.js'
-import { formatPrice } from '../../utils/format.js'
+import { formatPrice } from '@shared/format.js'
 import { DishBadges } from '../common/Badges.jsx'
 import { DishImage } from '../common/DishImage.jsx'
 

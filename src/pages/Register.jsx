@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.js'
 import { useToast } from '../context/ToastContext.js'
 import { getErrorMessage } from '../services/apiError.js'
 import { focusFirstError } from '../utils/dom.js'
-import { hasErrors, validateRegistration } from '../utils/validation.js'
+import { hasErrors, validateRegistration } from '@shared/validation.js'
 import { TextField } from '../components/common/FormFields.jsx'
 
 export default function Register() {

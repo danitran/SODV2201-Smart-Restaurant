@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../../context/AuthContext.js'
 import { useRestaurant } from '../../context/RestaurantContext.js'
-import { timeAgo } from '../../utils/format.js'
+import { timeAgo } from '@shared/format.js'
 import { Icon } from '../common/Icon.jsx'
 
 export function NotificationBell() {

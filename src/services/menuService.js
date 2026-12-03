@@ -1,9 +1,9 @@
 import { ApiError } from './apiError.js'
 import { updateDatabase } from './database.js'
 import { simulateNetwork } from './network.js'
-import { roundMoney } from '../utils/format.js'
+import { roundMoney } from '@shared/format.js'
 import { uniqueSlug } from '../utils/ids.js'
-import { hasErrors, validateMenuItem } from '../utils/validation.js'
+import { hasErrors, validateMenuItem } from '@shared/validation.js'
 
 function normalizeMenuItem(input) {
   const ingredients = Array.isArray(input.ingredients)

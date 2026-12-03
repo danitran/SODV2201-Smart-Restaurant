@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { CATEGORIES, DIETARY_TAGS } from '../../data/restaurantInfo.js'
+import { CATEGORIES, DIETARY_TAGS } from '@shared/restaurantInfo.js'
 import { getErrorMessage } from '../../services/apiError.js'
 import { focusFirstError } from '../../utils/dom.js'
-import { hasErrors, validateMenuItem } from '../../utils/validation.js'
+import { hasErrors, validateMenuItem } from '@shared/validation.js'
 import { DishImage } from '../common/DishImage.jsx'
 import { SelectField, TextAreaField, TextField } from '../common/FormFields.jsx'
 

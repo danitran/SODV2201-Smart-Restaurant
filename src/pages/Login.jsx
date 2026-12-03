@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext.js'
 import { useToast } from '../context/ToastContext.js'
-import { DEMO_ACCOUNTS } from '../data/restaurantInfo.js'
+import { DEMO_ACCOUNTS } from '@shared/restaurantInfo.js'
 import { getErrorMessage } from '../services/apiError.js'
 
 export default function Login() {

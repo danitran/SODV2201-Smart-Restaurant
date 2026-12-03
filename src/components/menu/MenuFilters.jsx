@@ -1,6 +1,6 @@
-import { DIETARY_TAGS } from '../../data/restaurantInfo.js'
-import { SORT_OPTIONS } from '../../utils/menuFilters.js'
-import { formatPrice } from '../../utils/format.js'
+import { DIETARY_TAGS } from '@shared/restaurantInfo.js'
+import { SORT_OPTIONS } from '@shared/menuFilters.js'
+import { formatPrice } from '@shared/format.js'
 import { Icon } from '../common/Icon.jsx'
 
 export function MenuFilters({ filters, onChange, priceCeiling, savedDiets = [], onReset, isOpen = false }) {

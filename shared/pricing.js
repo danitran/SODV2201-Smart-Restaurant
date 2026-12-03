@@ -1,4 +1,4 @@
-import { PRICING } from '../data/restaurantInfo.js'
+import { PRICING } from './restaurantInfo.js'
 import { roundMoney } from './format.js'
 
 export function calculateTotals(lines, orderType = 'pickup') {

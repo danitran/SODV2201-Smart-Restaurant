@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATEGORIES } from './restaurantInfo.js'
+import { CATEGORIES } from '@shared/restaurantInfo.js'
 import { MENU_ITEMS } from './menuItems.js'
 
 describe('menu data', () => {

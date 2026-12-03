@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.js'
 import { useCart } from '../context/CartContext.js'
 import { useRestaurant } from '../context/RestaurantContext.js'
 import { useToast } from '../context/ToastContext.js'
-import { CATEGORIES } from '../data/restaurantInfo.js'
+import { CATEGORIES } from '@shared/restaurantInfo.js'
 import {
   DEFAULT_FILTERS,
   filterMenu,
@@ -12,8 +12,8 @@ import {
   groupByCategory,
   readFilters,
   toSearchParams,
-} from '../utils/menuFilters.js'
-import { pluralize } from '../utils/format.js'
+} from '@shared/menuFilters.js'
+import { pluralize } from '@shared/format.js'
 import { EmptyState } from '../components/common/Feedback.jsx'
 import { MenuFilters } from '../components/menu/MenuFilters.jsx'
 import { DishCard } from '../components/menu/DishCard.jsx'

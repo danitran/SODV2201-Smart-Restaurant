@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { RESTAURANT } from '../../data/restaurantInfo.js'
+import { RESTAURANT } from '@shared/restaurantInfo.js'
 import { LogoMark } from '../common/Icon.jsx'
 
 export function Footer() {

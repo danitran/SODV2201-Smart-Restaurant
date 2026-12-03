@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatPrice } from '../../utils/format.js'
+import { formatPrice } from '@shared/format.js'
 import { getNiceTicks } from '../../utils/analytics.js'
 
 export function ColumnChart({ data, caption }) {

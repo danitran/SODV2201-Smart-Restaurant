@@ -2,10 +2,10 @@ import { ApiError } from './apiError.js'
 import { updateDatabase } from './database.js'
 import { simulateNetwork } from './network.js'
 import { addNotification } from './notificationService.js'
-import { NEXT_ORDER_STATUS, PRICING, RESTAURANT } from '../data/restaurantInfo.js'
-import { calculateTotals } from '../utils/pricing.js'
+import { NEXT_ORDER_STATUS, PRICING, RESTAURANT } from '@shared/restaurantInfo.js'
+import { calculateTotals } from '@shared/pricing.js'
 import { createId } from '../utils/ids.js'
-import { hasErrors, validateCheckout, validateFeedback } from '../utils/validation.js'
+import { hasErrors, validateCheckout, validateFeedback } from '@shared/validation.js'
 
 export function getStatusLabel(status, type = 'delivery') {
   const labels = {

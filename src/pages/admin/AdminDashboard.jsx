@@ -13,7 +13,7 @@ import {
   getTodayStats,
   summarizeFeedback,
 } from '../../utils/analytics.js'
-import { formatDateTime, formatPrice, roundMoney } from '../../utils/format.js'
+import { formatDateTime, formatPrice, roundMoney } from '@shared/format.js'
 import { Stars } from '../../components/common/Badges.jsx'
 import { Icon } from '../../components/common/Icon.jsx'
 import { ConfirmDialog } from '../../components/common/Modal.jsx'

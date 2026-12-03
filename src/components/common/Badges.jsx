@@ -1,4 +1,4 @@
-import { DIETARY_TAGS } from '../../data/restaurantInfo.js'
+import { DIETARY_TAGS } from '@shared/restaurantInfo.js'
 import { getStatusLabel } from '../../services/orderService.js'
 
 const RESERVATION_LABELS = {

@@ -1,5 +1,5 @@
-import { NEXT_ORDER_STATUS } from '../../data/restaurantInfo.js'
-import { formatPrice, timeAgo } from '../../utils/format.js'
+import { NEXT_ORDER_STATUS } from '@shared/restaurantInfo.js'
+import { formatPrice, timeAgo } from '@shared/format.js'
 
 const NEW_FOR_MS = 3 * 60_000
 

@@ -6,7 +6,7 @@ import { useRestaurant } from '../../context/RestaurantContext.js'
 import { useToast } from '../../context/ToastContext.js'
 import { SUGGESTED_QUESTIONS } from '../../data/aiDataset.js'
 import { getAssistantReply } from '../../services/aiService.js'
-import { formatPrice } from '../../utils/format.js'
+import { formatPrice } from '@shared/format.js'
 import { DishImage } from '../common/DishImage.jsx'
 import { Icon } from '../common/Icon.jsx'
 

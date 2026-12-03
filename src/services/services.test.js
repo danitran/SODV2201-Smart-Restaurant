@@ -4,7 +4,7 @@ import { placeOrder, updateOrderStatus } from './orderService.js'
 import { setItemAvailability } from './menuService.js'
 import { createReservation, updateReservationStatus } from './reservationService.js'
 import { login } from './authService.js'
-import { addDays, toDateInputValue } from '../utils/format.js'
+import { addDays, toDateInputValue } from '@shared/format.js'
 
 beforeEach(() => {
   const data = new Map()

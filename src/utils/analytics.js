@@ -1,4 +1,4 @@
-import { addDays, roundMoney, toDateInputValue } from './format.js'
+import { addDays, roundMoney, toDateInputValue } from '@shared/format.js'
 
 const isCounted = (order) => order.status !== 'cancelled'
 const dayKey = (iso) => toDateInputValue(new Date(iso))

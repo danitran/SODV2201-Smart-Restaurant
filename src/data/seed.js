@@ -1,8 +1,8 @@
 import { MENU_ITEMS } from './menuItems.js'
-import { DEMO_ACCOUNTS } from './restaurantInfo.js'
-import { addDays, toDateInputValue } from '../utils/format.js'
+import { DEMO_ACCOUNTS } from '@shared/restaurantInfo.js'
+import { addDays, toDateInputValue } from '@shared/format.js'
 import { hashPassword } from '../utils/ids.js'
-import { calculateTotals } from '../utils/pricing.js'
+import { calculateTotals } from '@shared/pricing.js'
 
 export const DEMO_CUSTOMER_ID = 'u-demo'
 export const ADMIN_ID = 'u-admin'

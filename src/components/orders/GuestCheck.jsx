@@ -1,5 +1,5 @@
-import { formatPrice } from '../../utils/format.js'
-import { PRICING } from '../../data/restaurantInfo.js'
+import { formatPrice } from '@shared/format.js'
+import { PRICING } from '@shared/restaurantInfo.js'
 
 export function GuestCheck({ title, lines, totals, type, children }) {
   return (

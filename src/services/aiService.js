@@ -1,7 +1,7 @@
 import { BRIEF_DATASET, EXTRA_INTENTS } from '../data/aiDataset.js'
-import { CATEGORIES, DIETARY_TAGS, PRICING, RESERVATION_RULES, RESTAURANT } from '../data/restaurantInfo.js'
+import { CATEGORIES, DIETARY_TAGS, PRICING, RESERVATION_RULES, RESTAURANT } from '@shared/restaurantInfo.js'
 import { getPopularItems } from '../utils/analytics.js'
-import { formatPrice, joinWithAnd } from '../utils/format.js'
+import { formatPrice, joinWithAnd } from '@shared/format.js'
 import { getStatusLabel } from './orderService.js'
 
 const ALL_INTENTS = [...BRIEF_DATASET, ...EXTRA_INTENTS]

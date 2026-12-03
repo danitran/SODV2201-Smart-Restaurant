@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { describeBooking } from '../../services/reservationService.js'
-import { formatDate, formatTime } from '../../utils/format.js'
-import { isUpcoming, sortByDateTime } from '../../utils/reservations.js'
+import { formatDate, formatTime } from '@shared/format.js'
+import { isUpcoming, sortByDateTime } from '@shared/reservations.js'
 import { StatusBadge } from '../common/Badges.jsx'
 import { ConfirmDialog } from '../common/Modal.jsx'
 
