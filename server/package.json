@@ -1,0 +1,30 @@
+{
+  "name": "sodv2201-smart-restaurant-server",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Smart Restaurant Management System - SODV2201 Final Project (Assignment 2): Node.js + Express REST API with MySQL.",
+  "author": "Tai Tran",
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "db:setup": "node src/db/setup.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "express": "^5.3.0",
+    "express-mysql-session": "^3.0.3",
+    "express-rate-limit": "^8.7.5",
+    "express-session": "^1.19.0",
+    "helmet": "^8.3.0",
+    "mysql2": "^3.26.1"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
+  }
+}

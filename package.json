@@ -2,7 +2,7 @@
   "name": "sodv2201-smart-restaurant",
   "private": true,
   "version": "1.0.0",
-  "description": "Smart Restaurant Management System - SODV2201 Final Project (Assignment 1): React front end with menu, ordering, reservations, admin dashboard and a simulated AI assistant.",
+  "description": "Smart Restaurant Management System - SODV2201 Final Project: React front end (Assignment 1) with a Node.js, Express and MySQL back end (Assignment 2).",
   "author": "Tai Tran",
   "type": "module",
   "engines": {
@@ -10,11 +10,16 @@
   },
   "scripts": {
     "dev": "vite",
+    "server": "npm --prefix server run dev",
     "build": "vite build",
+    "start": "npm --prefix server start",
     "preview": "vite preview",
+    "db:setup": "npm --prefix server run db:setup",
     "lint": "oxlint",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:server": "npm --prefix server test",
+    "test:watch": "vitest",
+    "postinstall": "npm install --prefix server --no-audit --no-fund"
   },
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^5.3.0",
