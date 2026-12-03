@@ -9,6 +9,7 @@ import { pool } from './db/pool.js'
 import { loadUser } from './middleware/auth.js'
 import { apiNotFound, errorHandler } from './middleware/errors.js'
 import { authRouter } from './routes/auth.js'
+import { eventsRouter } from './routes/events.js'
 import { healthRouter } from './routes/health.js'
 import { menuRouter } from './routes/menu.js'
 import { notificationsRouter } from './routes/notifications.js'
@@ -58,6 +59,7 @@ export function createApp() {
   api.use(menuRouter)
   api.use(ordersRouter)
   api.use(reservationsRouter)
+  api.use(eventsRouter)
   api.use(notificationsRouter)
   app.use('/api', api)
   app.use('/api', apiNotFound)
