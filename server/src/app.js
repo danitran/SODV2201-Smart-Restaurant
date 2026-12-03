@@ -11,6 +11,8 @@ import { apiNotFound, errorHandler } from './middleware/errors.js'
 import { authRouter } from './routes/auth.js'
 import { healthRouter } from './routes/health.js'
 import { menuRouter } from './routes/menu.js'
+import { notificationsRouter } from './routes/notifications.js'
+import { ordersRouter } from './routes/orders.js'
 import { streamRouter } from './routes/stream.js'
 import { usersRouter } from './routes/users.js'
 
@@ -53,6 +55,8 @@ export function createApp() {
   api.use(authRouter)
   api.use(usersRouter)
   api.use(menuRouter)
+  api.use(ordersRouter)
+  api.use(notificationsRouter)
   app.use('/api', api)
   app.use('/api', apiNotFound)
 

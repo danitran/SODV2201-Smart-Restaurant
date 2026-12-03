@@ -1,5 +1,6 @@
 export * from '../../shared/format.js'
 export * from '../../shared/menuFilters.js'
+export * from '../../shared/orders.js'
 export * from '../../shared/pricing.js'
 export * from '../../shared/reservations.js'
 export * from '../../shared/restaurantInfo.js'
