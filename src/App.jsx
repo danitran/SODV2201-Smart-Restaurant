@@ -8,6 +8,7 @@ import AdminDashboard from './pages/admin/AdminDashboard.jsx'
 import AdminMenu from './pages/admin/AdminMenu.jsx'
 import AdminOrders from './pages/admin/AdminOrders.jsx'
 import AdminReservations from './pages/admin/AdminReservations.jsx'
+import AdminUsers from './pages/admin/AdminUsers.jsx'
 import Cart from './pages/Cart.jsx'
 import Checkout from './pages/Checkout.jsx'
 import Menu from './pages/Menu.jsx'
@@ -54,6 +55,7 @@ export default function App() {
         <Route path="orders" element={<AdminOrders />} />
         <Route path="reservations" element={<AdminReservations />} />
         <Route path="menu" element={<AdminMenu />} />
+        <Route path="users" element={<AdminUsers />} />
       </Route>
     </Routes>
   )

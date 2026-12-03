@@ -94,6 +94,9 @@ export function AdminLayout() {
           <NavLink to="/admin/menu">
             <span>Menu</span>
           </NavLink>
+          <NavLink to="/admin/users">
+            <span>Users</span>
+          </NavLink>
         </nav>
 
         <div className="admin-sidebar__footer">
