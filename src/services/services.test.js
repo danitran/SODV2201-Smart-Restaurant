@@ -16,7 +16,6 @@ beforeEach(() => {
 })
 
 const customer = { name: 'Tai Tran', email: 'tai@example.com', phone: '403-555-0199', address: '12 Bow Valley Rd SW' }
-const tomorrow = toDateInputValue(addDays(new Date(), 1))
 
 describe('orders', () => {
   it('prices the order from the menu and starts it as pending', async () => {

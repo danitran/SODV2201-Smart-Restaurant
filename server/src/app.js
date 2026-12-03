@@ -1,11 +1,19 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
+import session from 'express-session'
+import mysqlSessionStore from 'express-mysql-session'
 import helmet from 'helmet'
+import { config } from './config.js'
+import { pool } from './db/pool.js'
+import { loadUser } from './middleware/auth.js'
 import { apiNotFound, errorHandler } from './middleware/errors.js'
+import { authRouter } from './routes/auth.js'
 import { healthRouter } from './routes/health.js'
+import { usersRouter } from './routes/users.js'
 
 const distDir = fileURLToPath(new URL('../../dist', import.meta.url))
+const MySQLStore = mysqlSessionStore(session)
 
 export function createApp() {
   const app = express()
@@ -24,6 +32,23 @@ export function createApp() {
 
   const api = express.Router()
   api.use(healthRouter)
+  api.use(
+    session({
+      name: 'bb.sid',
+      secret: config.session.secret,
+      store: new MySQLStore(
+        { expiration: config.session.maxAgeMs, clearExpired: !config.isTest, endConnectionOnClose: false },
+        pool,
+      ),
+      resave: false,
+      saveUninitialized: false,
+      rolling: true,
+      cookie: { httpOnly: true, sameSite: 'lax', secure: 'auto', maxAge: config.session.maxAgeMs },
+    }),
+  )
+  api.use(loadUser)
+  api.use(authRouter)
+  api.use(usersRouter)
   app.use('/api', api)
   app.use('/api', apiNotFound)
 
