@@ -6,6 +6,7 @@ import { useRestaurant } from '../context/RestaurantContext.js'
 import { useToast } from '../context/ToastContext.js'
 import { DIETARY_TAGS } from '@shared/restaurantInfo.js'
 import { getErrorMessage } from '../services/apiError.js'
+import { changePassword } from '../services/authService.js'
 import { formatDateTime, formatPrice, pluralize } from '@shared/format.js'
 import { focusFirstError } from '../utils/dom.js'
 import { hasErrors, validateProfile } from '@shared/validation.js'
@@ -14,6 +15,84 @@ import { EmptyState } from '../components/common/Feedback.jsx'
 import { TextField } from '../components/common/FormFields.jsx'
 import { Modal } from '../components/common/Modal.jsx'
 import { ReservationList } from '../components/reservations/ReservationList.jsx'
+
+const NO_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword: '' }
+
+function ChangePassword() {
+  const { showToast } = useToast()
+  const [form, setForm] = useState(NO_PASSWORDS)
+  const [errors, setErrors] = useState({})
+  const [saving, setSaving] = useState(false)
+
+  const handleChange = (event) => {
+    const { name, value } = event.target
+    setForm((current) => ({ ...current, [name]: value }))
+    setErrors((current) => ({ ...current, [name]: undefined }))
+  }
+
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    const found = {}
+    if (!form.currentPassword) found.currentPassword = 'Enter your current password.'
+    if (form.newPassword.length < 6) found.newPassword = 'Use at least 6 characters.'
+    else if (form.newPassword === form.currentPassword) found.newPassword = 'Choose a different password from the one you use now.'
+    if (!found.newPassword && form.confirmPassword !== form.newPassword) found.confirmPassword = 'The passwords do not match.'
+    if (hasErrors(found)) {
+      setErrors(found)
+      focusFirstError(found)
+      return
+    }
+
+    setSaving(true)
+    try {
+      await changePassword(form.currentPassword, form.newPassword)
+      setForm(NO_PASSWORDS)
+      showToast('Your password was changed.')
+    } catch (error) {
+      setErrors(error.fieldErrors ?? {})
+      if (error.fieldErrors) focusFirstError(error.fieldErrors)
+      else showToast(getErrorMessage(error), { type: 'error' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate>
+      <TextField
+        label="Current password"
+        name="currentPassword"
+        type="password"
+        autoComplete="current-password"
+        value={form.currentPassword}
+        onChange={handleChange}
+        error={errors.currentPassword}
+      />
+      <TextField
+        label="New password"
+        name="newPassword"
+        type="password"
+        autoComplete="new-password"
+        value={form.newPassword}
+        onChange={handleChange}
+        error={errors.newPassword}
+        hint="At least 6 characters."
+      />
+      <TextField
+        label="Confirm new password"
+        name="confirmPassword"
+        type="password"
+        autoComplete="new-password"
+        value={form.confirmPassword}
+        onChange={handleChange}
+        error={errors.confirmPassword}
+      />
+      <button type="submit" className="button button--secondary" disabled={saving}>
+        {saving ? 'Saving…' : 'Change password'}
+      </button>
+    </form>
+  )
+}
 
 function DeleteAccount({ onDelete }) {
   const [open, setOpen] = useState(false)
@@ -243,6 +322,10 @@ export default function Account() {
           <section className="panel" aria-labelledby="profile-title">
             <h2 id="profile-title">Profile and preferences</h2>
             <ProfileForm user={user} onSave={handleSave} />
+          </section>
+          <section className="panel" aria-labelledby="password-title">
+            <h2 id="password-title">Password</h2>
+            <ChangePassword />
           </section>
           <section className="panel" aria-labelledby="delete-title">
             <h2 id="delete-title">Delete account</h2>
