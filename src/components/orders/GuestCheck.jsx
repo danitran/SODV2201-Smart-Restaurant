@@ -11,7 +11,7 @@ export function GuestCheck({ title, lines, totals, type, children }) {
 
       <ul className="guest-check__lines">
         {lines.map((line) => (
-          <li key={line.itemId}>
+          <li key={line.itemId ?? line.name}>
             <span className="guest-check__qty">{line.quantity}×</span>
             <span className="guest-check__name">{line.name}</span>
             <span className="guest-check__amount">{formatPrice(line.price * line.quantity)}</span>

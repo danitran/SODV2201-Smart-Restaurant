@@ -14,13 +14,13 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <ToastProvider>
-        <RestaurantProvider>
-          <AuthProvider>
+        <AuthProvider>
+          <RestaurantProvider>
             <CartProvider>
               <App />
             </CartProvider>
-          </AuthProvider>
-        </RestaurantProvider>
+          </RestaurantProvider>
+        </AuthProvider>
       </ToastProvider>
     </BrowserRouter>
   </StrictMode>,

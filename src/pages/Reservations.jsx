@@ -1,18 +1,21 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext.js'
 import { useRestaurant } from '../context/RestaurantContext.js'
 import { useToast } from '../context/ToastContext.js'
 import { useNow } from '../hooks/useNow.js'
-import { EVENT_TYPES, RESERVATION_RULES, RESTAURANT } from '@shared/restaurantInfo.js'
+import { EVENT_TYPES, RESERVATION_RULES } from '@shared/restaurantInfo.js'
 import { getErrorMessage } from '../services/apiError.js'
-import { describeBooking } from '../services/reservationService.js'
+import { describeBooking, fetchAvailability } from '../services/reservationService.js'
 import { addDays, formatDate, formatTime, toDateInputValue } from '@shared/format.js'
 import { focusFirstError } from '../utils/dom.js'
-import { getSeatsLeft, getTimeSlots, isSlotInPast } from '@shared/reservations.js'
+import { getTimeSlots, isSlotInPast } from '@shared/reservations.js'
 import { hasErrors, validateReservation } from '@shared/validation.js'
 import { SelectField, TextAreaField, TextField } from '../components/common/FormFields.jsx'
 import { Icon } from '../components/common/Icon.jsx'
 import { ReservationList } from '../components/reservations/ReservationList.jsx'
+
+const EVENT_RULES = RESERVATION_RULES.event
+const earliestDate = (type, now) => toDateInputValue(addDays(now, type === 'event' ? EVENT_RULES.minDaysAhead : 0))
 
 const blankForm = (user) => ({
   type: 'table',
@@ -26,9 +29,24 @@ const blankForm = (user) => ({
   specialRequests: '',
 })
 
+function useAvailability({ type, date, partySize }, refreshKey) {
+  const [result, setResult] = useState(null)
+  useEffect(() => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return undefined
+    let active = true
+    fetchAvailability({ type, date, partySize })
+      .then((data) => active && setResult({ key: `${type}|${date}|${partySize}`, ...data }))
+      .catch(() => active && setResult(null))
+    return () => {
+      active = false
+    }
+  }, [type, date, partySize, refreshKey])
+  return result?.key === `${type}|${date}|${partySize}` ? result : null
+}
+
 export default function Reservations() {
-  const { user, ownerId } = useAuth()
-  const { reservations, createReservation, updateReservationStatus } = useRestaurant()
+  const { user, isAdmin } = useAuth()
+  const { reservations, liveTick, createReservation, updateReservation, cancelReservation } = useRestaurant()
   const { showToast } = useToast()
 
   const [form, setForm] = useState(() => blankForm(user))
@@ -39,9 +57,10 @@ export default function Reservations() {
   const now = useNow()
 
   const isEvent = form.type === 'event'
-  const limits = isEvent ? RESERVATION_RULES.event : RESERVATION_RULES.table
-  const seatsLeft = getSeatsLeft(reservations, form.date, form.time)
-  const myBookings = reservations.filter((reservation) => reservation.ownerId === ownerId)
+  const limits = isEvent ? EVENT_RULES : RESERVATION_RULES.table
+  const myBookings = isAdmin ? reservations.filter((reservation) => reservation.userId === user.id) : reservations
+  const availability = useAvailability(form, `${liveTick.reservations}|${liveTick.events}|${liveTick.closures}`)
+  const slotInfo = new Map((availability?.slots ?? []).map((slot) => [slot.time, slot]))
 
   const handleChange = (event) => {
     const { name, value } = event.target
@@ -50,11 +69,13 @@ export default function Reservations() {
   }
 
   const chooseType = (type) => {
-    const nextLimits = type === 'event' ? RESERVATION_RULES.event : RESERVATION_RULES.table
+    const nextLimits = type === 'event' ? EVENT_RULES : RESERVATION_RULES.table
     setForm((current) => ({
       ...current,
       type,
       partySize: Math.min(nextLimits.max, Math.max(nextLimits.min, current.partySize)),
+      date: current.date < earliestDate(type, now) ? earliestDate(type, now) : current.date,
+      time: type === 'event' && current.time > EVENT_RULES.lastStart ? EVENT_RULES.lastStart : current.time,
     }))
     setErrors({})
   }
@@ -72,7 +93,7 @@ export default function Reservations() {
 
     setSubmitting(true)
     try {
-      const reservation = await createReservation(form, { ownerId, userId: user?.id ?? null })
+      const reservation = await createReservation(form)
       setBooked(reservation)
       window.scrollTo({ top: 0, behavior: 'smooth' })
       showToast(
@@ -95,22 +116,36 @@ export default function Reservations() {
 
   const cancelBooking = async (reservation) => {
     try {
-      await updateReservationStatus(reservation.id, 'cancelled', 'customer')
+      await cancelReservation(reservation)
       showToast(`Booking ${reservation.id} was cancelled.`, { type: 'info' })
     } catch (error) {
       showToast(getErrorMessage(error), { type: 'error' })
     }
   }
 
-  const timeOptions = getTimeSlots().map((slot) => {
+  const changeBooking = async (reservation, changes) => {
+    const updated = await updateReservation(reservation, changes)
+    showToast(updated.status === 'pending' ? `${updated.id} was changed and sent for approval.` : `${updated.id} was changed.`)
+  }
+
+  const timeOptions = getTimeSlots(isEvent ? EVENT_RULES.lastStart : undefined).map((slot) => {
+    const info = slotInfo.get(slot)
     const passed = isSlotInPast(form.date, slot, now)
-    const full = getSeatsLeft(reservations, form.date, slot) === 0
-    return {
-      value: slot,
-      label: `${formatTime(slot)}${passed ? ' (passed)' : full ? ' (full)' : ''}`,
-      disabled: passed || full,
-    }
+    const unavailable = availability?.closed || (info && !info.available)
+    const note = passed ? ' (passed)' : info?.reason === 'notice' ? ' (too soon)' : unavailable ? ' (full)' : ''
+    return { value: slot, label: `${formatTime(slot)}${note}`, disabled: passed || Boolean(unavailable) }
   })
+
+  const chosen = slotInfo.get(form.time)
+  const timeHint = availability?.closed
+    ? `We are closed on this day (${availability.reason}).`
+    : chosen && !chosen.available
+      ? isEvent
+        ? 'The event room is taken at this time.'
+        : `No table for ${form.partySize} is free at this time.`
+      : isEvent
+        ? 'Events use our private room for up to 3 hours.'
+        : 'Your table is yours for 90 minutes.'
 
   return (
     <div className="container page">
@@ -119,7 +154,7 @@ export default function Reservations() {
           <h1>Reservations</h1>
           <p>
             Book a table for up to {RESERVATION_RULES.table.max} guests, or plan a birthday party, corporate gathering
-            or anniversary for {RESERVATION_RULES.event.min} to {RESERVATION_RULES.event.max} guests.
+            or anniversary for {EVENT_RULES.min} to {EVENT_RULES.max} guests.
           </p>
         </div>
       </header>
@@ -142,7 +177,7 @@ export default function Reservations() {
               {booked.status === 'confirmed'
                 ? 'The confirmation is in your notifications (the bell at the top).'
                 : 'Our events team reviews requests within a day. You will get a notification when it is approved.'}{' '}
-              Need to change something? Call {RESTAURANT.phone}.
+              You can change or cancel it under Your bookings.
             </p>
             <button type="button" className="button" onClick={startOver}>
               Make another booking
@@ -170,7 +205,7 @@ export default function Reservations() {
                   <input type="radio" name="type" checked={isEvent} onChange={() => chooseType('event')} />
                   <span>
                     <strong>A special event</strong>
-                    <span className="small muted">Approved by our team</span>
+                    <span className="small muted">{EVENT_RULES.minDaysAhead} days&apos; notice, approved by our team</span>
                   </span>
                 </label>
               </div>
@@ -193,21 +228,13 @@ export default function Reservations() {
                 label="Date"
                 name="date"
                 type="date"
-                min={toDateInputValue(now)}
+                min={earliestDate(form.type, now)}
                 max={toDateInputValue(addDays(now, RESERVATION_RULES.maxDaysAhead))}
                 value={form.date}
                 onChange={handleChange}
                 error={errors.date}
               />
-              <SelectField
-                label="Time"
-                name="time"
-                options={timeOptions}
-                value={form.time}
-                onChange={handleChange}
-                error={errors.time}
-                hint={seatsLeft > 0 ? `${seatsLeft} seats left at this time` : 'This time is full'}
-              />
+              <SelectField label="Time" name="time" options={timeOptions} value={form.time} onChange={handleChange} error={errors.time} hint={timeHint} />
             </div>
 
             <TextField
@@ -229,7 +256,7 @@ export default function Reservations() {
               <TextField label="Phone" name="phone" type="tel" autoComplete="tel" value={form.phone} onChange={handleChange} error={errors.phone} />
             </div>
             <TextAreaField
-              label={isEvent ? 'Tell us about your event' : 'Special requests (optional)'}
+              label={isEvent ? 'Additional requirements' : 'Special requests (optional)'}
               name="specialRequests"
               maxLength={500}
               placeholder={isEvent ? 'Cake, decorations, set menu, projector…' : 'High chair, window seat, allergies…'}
@@ -252,7 +279,8 @@ export default function Reservations() {
           <ReservationList
             reservations={myBookings}
             onCancel={cancelBooking}
-            emptyText="Bookings you make on this device show up here with their status."
+            onChange={changeBooking}
+            emptyText={user ? 'Your bookings show up here with their status.' : 'Bookings you make on this device show up here. Sign in to see them anywhere.'}
           />
         </aside>
       </div>

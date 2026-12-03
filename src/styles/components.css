@@ -214,6 +214,16 @@
   }
 }
 
+.page-loading {
+  display: grid;
+  place-items: center;
+  min-height: 50vh;
+}
+
+.server-banner {
+  margin-top: var(--space-4);
+}
+
 .dialog {
   width: min(560px, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);

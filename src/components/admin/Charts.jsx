@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { formatPrice } from '@shared/format.js'
-import { getNiceTicks } from '../../utils/analytics.js'
+import { getNiceTicks } from '../../utils/charts.js'
 
 export function ColumnChart({ data, caption }) {
   const [active, setActive] = useState(null)

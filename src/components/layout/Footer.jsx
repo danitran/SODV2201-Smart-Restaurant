@@ -40,8 +40,8 @@ export function Footer() {
           </div>
         </div>
         <p className="site-footer__note">
-          SODV2201 Final Project, Assignment 1: Smart Restaurant Management System by Tai Tran. Basil &amp; Brick is a
-          fictional restaurant; orders and bookings are stored in your browser.
+          SODV2201 Final Project: Smart Restaurant Management System by Tai Tran. Basil &amp; Brick is a fictional
+          restaurant; orders and bookings are stored in a MySQL database through an Express API.
         </p>
       </div>
     </footer>

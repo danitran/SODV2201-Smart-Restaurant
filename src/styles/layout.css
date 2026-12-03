@@ -422,9 +422,18 @@
   padding: var(--space-6) var(--space-6) var(--space-8);
 }
 
+/* Toasts sit beside the staff sidebar instead of covering its sign-out link. */
+.admin-shell ~ .toast-stack {
+  left: calc(248px + var(--space-4));
+}
+
 @media (max-width: 900px) {
   .admin-shell {
     grid-template-columns: 1fr;
+  }
+
+  .admin-shell ~ .toast-stack {
+    left: var(--space-4);
   }
 
   .admin-sidebar {

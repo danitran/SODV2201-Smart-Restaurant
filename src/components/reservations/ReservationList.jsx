@@ -4,9 +4,11 @@ import { formatDate, formatTime } from '@shared/format.js'
 import { isUpcoming, sortByDateTime } from '@shared/reservations.js'
 import { StatusBadge } from '../common/Badges.jsx'
 import { ConfirmDialog } from '../common/Modal.jsx'
+import { ChangeBookingDialog } from './ChangeBookingDialog.jsx'
 
-export function ReservationList({ reservations, onCancel, emptyText = 'No bookings yet.' }) {
+export function ReservationList({ reservations, onCancel, onChange, emptyText = 'No bookings yet.' }) {
   const [toCancel, setToCancel] = useState(null)
+  const [toChange, setToChange] = useState(null)
   const [busy, setBusy] = useState(false)
 
   if (reservations.length === 0) return <p className="muted small">{emptyText}</p>
@@ -26,7 +28,7 @@ export function ReservationList({ reservations, onCancel, emptyText = 'No bookin
       <ul className="booking-list">
         {sortByDateTime(reservations).map((reservation) => {
           const upcoming = isUpcoming(reservation)
-          const canCancel = upcoming && reservation.status !== 'cancelled'
+          const active = upcoming && reservation.status !== 'cancelled'
           return (
             <li key={reservation.id} className={`booking ${upcoming ? '' : 'is-past'}`}>
               <div className="booking__when">
@@ -41,15 +43,24 @@ export function ReservationList({ reservations, onCancel, emptyText = 'No bookin
                 </span>
                 <StatusBadge kind="reservation" status={reservation.status} />
               </div>
-              {canCancel && (
-                <button type="button" className="button button--danger button--small" onClick={() => setToCancel(reservation)}>
-                  Cancel
-                </button>
+              {active && (
+                <div className="booking__actions">
+                  {onChange && (
+                    <button type="button" className="button button--secondary button--small" onClick={() => setToChange(reservation)}>
+                      Change
+                    </button>
+                  )}
+                  <button type="button" className="button button--danger button--small" onClick={() => setToCancel(reservation)}>
+                    Cancel
+                  </button>
+                </div>
               )}
             </li>
           )
         })}
       </ul>
+
+      {toChange && <ChangeBookingDialog booking={toChange} onSave={onChange} onClose={() => setToChange(null)} />}
 
       <ConfirmDialog
         open={Boolean(toCancel)}

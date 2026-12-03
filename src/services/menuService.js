@@ -1,80 +1,11 @@
-import { ApiError } from './apiError.js'
-import { updateDatabase } from './database.js'
-import { simulateNetwork } from './network.js'
-import { roundMoney } from '@shared/format.js'
-import { uniqueSlug } from '../utils/ids.js'
-import { hasErrors, validateMenuItem } from '@shared/validation.js'
+import { api, withQuery } from './api.js'
 
-function normalizeMenuItem(input) {
-  const ingredients = Array.isArray(input.ingredients)
-    ? input.ingredients
-    : String(input.ingredients ?? '').split(',')
-  return {
-    name: input.name.trim(),
-    category: input.category,
-    description: input.description.trim(),
-    ingredients: ingredients.map((part) => part.trim()).filter(Boolean),
-    price: roundMoney(input.price),
-    dietary: [...(input.dietary ?? [])],
-    image: (input.image ?? '').trim(),
-    available: input.available !== false,
-    spicy: Boolean(input.spicy),
-  }
-}
+const path = (id) => `/menu/${encodeURIComponent(id)}`
 
-function findItem(db, id) {
-  const item = db.menu.find((menuItem) => menuItem.id === id)
-  if (!item) throw new ApiError('This menu item no longer exists. It may have been deleted in another tab.')
-  return item
-}
-
-export async function createMenuItem(input) {
-  await simulateNetwork()
-  return updateDatabase((db) => {
-    const errors = validateMenuItem(input, db.menu)
-    if (hasErrors(errors)) throw new ApiError('Please fix the highlighted fields.', errors)
-    const item = { id: uniqueSlug(input.name, db.menu), ...normalizeMenuItem(input), isSpecial: false }
-    db.menu.push(item)
-    return item
-  })
-}
-
-export async function updateMenuItem(id, input) {
-  await simulateNetwork()
-  return updateDatabase((db) => {
-    const item = findItem(db, id)
-    const errors = validateMenuItem({ ...input, id }, db.menu)
-    if (hasErrors(errors)) throw new ApiError('Please fix the highlighted fields.', errors)
-    Object.assign(item, normalizeMenuItem(input))
-    return item
-  })
-}
-
-export async function deleteMenuItem(id) {
-  await simulateNetwork()
-  return updateDatabase((db) => {
-    const item = findItem(db, id)
-    db.menu = db.menu.filter((menuItem) => menuItem.id !== id)
-    return item
-  })
-}
-
-export async function setItemAvailability(id, available) {
-  await simulateNetwork(120)
-  return updateDatabase((db) => {
-    const item = findItem(db, id)
-    item.available = available
-    return item
-  })
-}
-
-export async function setTodaysSpecial(id) {
-  await simulateNetwork(120)
-  return updateDatabase((db) => {
-    const special = findItem(db, id)
-    db.menu.forEach((item) => {
-      item.isSpecial = item.id === id
-    })
-    return special
-  })
-}
+export const fetchMenu = async () => (await api.get('/menu')).items
+export const fetchPopular = async ({ days = 30, limit = 4 } = {}) => (await api.get(withQuery('/menu/popular', { days, limit }))).items
+export const createMenuItem = async (input) => (await api.post('/menu', input)).item
+export const updateMenuItem = async (id, input) => (await api.put(path(id), input)).item
+export const deleteMenuItem = (id) => api.delete(path(id))
+export const setItemAvailability = async (id, available) => (await api.patch(`${path(id)}/availability`, { available })).item
+export const setTodaysSpecial = async (id) => (await api.put(`${path(id)}/special`)).item

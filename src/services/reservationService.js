@@ -1,109 +1,68 @@
+import { EVENT_TYPES } from '@shared/restaurantInfo.js'
+import { api, withQuery } from './api.js'
 import { ApiError } from './apiError.js'
-import { updateDatabase } from './database.js'
-import { simulateNetwork } from './network.js'
-import { addNotification } from './notificationService.js'
-import { EVENT_TYPES, RESERVATION_RULES, RESTAURANT } from '@shared/restaurantInfo.js'
-import { formatDate, formatTime } from '@shared/format.js'
-import { getBookedSeats, isUpcoming } from '@shared/reservations.js'
-import { hasErrors, validateReservation } from '@shared/validation.js'
 
 export const getEventLabel = (eventType) => EVENT_TYPES.find((type) => type.id === eventType)?.label ?? 'Special event'
 
-export function describeBooking(reservation) {
-  return reservation.type === 'event'
-    ? `${getEventLabel(reservation.eventType).toLowerCase()} for ${reservation.partySize} guests`
-    : `table for ${reservation.partySize}`
+export function describeBooking(booking) {
+  return booking.type === 'event'
+    ? `${getEventLabel(booking.eventType).toLowerCase()} for ${booking.partySize} guests`
+    : `table for ${booking.partySize}`
 }
 
-const when = (reservation) => `${formatDate(reservation.date)} at ${formatTime(reservation.time)}`
+// Events use guestCount and requirements in the API; the pages use the same names as tables.
+const fromEvent = (event) => ({ ...event, partySize: event.guestCount, specialRequests: event.requirements })
 
-export async function createReservation(input, { ownerId, userId = null }) {
-  await simulateNetwork()
-  return updateDatabase((db) => {
-    const errors = validateReservation(input)
-    if (hasErrors(errors)) throw new ApiError('Please fix the highlighted fields.', errors)
-
-    const partySize = Number(input.partySize)
-    const seatsTaken = getBookedSeats(db.reservations, input.date, input.time)
-    if (seatsTaken + partySize > RESERVATION_RULES.seatsPerSlot) {
-      const left = Math.max(0, RESERVATION_RULES.seatsPerSlot - seatsTaken)
-      throw new ApiError(
-        `${formatTime(input.time)} on ${formatDate(input.date)} only has room for ${left} more guest${left === 1 ? '' : 's'}. Choose another time.`,
-        { time: 'Not enough seats at this time.' },
-      )
-    }
-
-    const isEvent = input.type === 'event'
-    db.counters.reservation += 1
-    const now = new Date().toISOString()
-    const reservation = {
-      id: `RES-${db.counters.reservation}`,
-      ownerId,
-      userId,
-      name: input.name.trim(),
-      email: input.email.trim(),
-      phone: input.phone.trim(),
-      date: input.date,
-      time: input.time,
-      partySize,
-      type: isEvent ? 'event' : 'table',
-      eventType: isEvent ? input.eventType : '',
-      specialRequests: (input.specialRequests ?? '').trim(),
-      status: isEvent ? 'pending' : 'confirmed',
-      createdAt: now,
-      updatedAt: now,
-    }
-    db.reservations.push(reservation)
-
-    addNotification(db, {
-      ownerId,
-      title: isEvent ? 'Event request received' : 'Reservation confirmed',
-      message: isEvent
-        ? `Your ${describeBooking(reservation)} on ${when(reservation)} is waiting for approval. Code ${reservation.id}.`
-        : `Your ${describeBooking(reservation)} on ${when(reservation)} is booked. Code ${reservation.id}.`,
-      link: '/reservations',
-      source: 'customer',
-    })
-    return reservation
-  })
+function eventBody(changes) {
+  const { partySize, specialRequests, type: _type, ...rest } = changes
+  return {
+    ...rest,
+    ...(partySize !== undefined && { guestCount: Number(partySize) }),
+    ...(specialRequests !== undefined && { requirements: specialRequests }),
+  }
 }
 
-export async function updateReservationStatus(id, nextStatus, by = 'admin') {
-  await simulateNetwork(150)
-  return updateDatabase((db) => {
-    const reservation = db.reservations.find((candidate) => candidate.id === id)
-    if (!reservation) throw new ApiError(`Reservation ${id} was not found.`)
-
-    const allowed = {
-      pending: ['confirmed', 'cancelled'],
-      confirmed: ['cancelled'],
-      cancelled: [],
-    }
-    if (!allowed[reservation.status].includes(nextStatus)) {
-      throw new ApiError(`Reservation ${id} is already ${reservation.status}.`)
-    }
-    if (by === 'customer' && nextStatus !== 'cancelled') {
-      throw new ApiError('Only the restaurant can approve bookings.')
-    }
-    if (!isUpcoming(reservation)) {
-      throw new ApiError('This booking time has already passed, so it can no longer be changed.')
-    }
-
-    reservation.status = nextStatus
-    reservation.updatedAt = new Date().toISOString()
-
-    if (by === 'admin') {
-      addNotification(db, {
-        ownerId: reservation.ownerId,
-        title: nextStatus === 'confirmed' ? 'Booking approved' : 'Booking cancelled',
-        message:
-          nextStatus === 'confirmed'
-            ? `Your ${describeBooking(reservation)} on ${when(reservation)} is approved. See you then!`
-            : `Your ${describeBooking(reservation)} on ${when(reservation)} was cancelled by the restaurant. Call ${RESTAURANT.phone} to rebook.`,
-        link: '/reservations',
-        source: 'restaurant',
-      })
-    }
-    return reservation
-  })
+async function forEvents(call) {
+  try {
+    return fromEvent((await call()).event)
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error
+    const { guestCount, requirements, ...fields } = error.fieldErrors
+    throw new ApiError(error.message, { ...fields, partySize: guestCount, specialRequests: requirements }, error.status)
+  }
 }
+
+const path = (booking) => (booking.type === 'event' ? `/events/${booking.id}` : `/reservations/${booking.id}`)
+
+export async function fetchBookings() {
+  const [{ reservations }, { events }] = await Promise.all([api.get('/reservations'), api.get('/events')])
+  return [...reservations, ...events.map(fromEvent)]
+}
+
+export async function createBooking(form) {
+  const { type, eventType, ...details } = form
+  if (type === 'event') return forEvents(() => api.post('/events', eventBody({ ...details, eventType })))
+  return (await api.post('/reservations', { ...details, partySize: Number(details.partySize) })).reservation
+}
+
+export async function updateBooking(booking, changes) {
+  if (booking.type === 'event') return forEvents(() => api.patch(path(booking), eventBody(changes)))
+  return (await api.patch(path(booking), { ...changes, partySize: Number(changes.partySize ?? booking.partySize) })).reservation
+}
+
+export async function cancelBooking(booking) {
+  if (booking.type === 'event') return forEvents(() => api.post(`${path(booking)}/cancel`))
+  return (await api.post(`${path(booking)}/cancel`)).reservation
+}
+
+export const setEventStatus = (booking, status) => forEvents(() => api.patch(`${path(booking)}/status`, { status }))
+
+export function fetchAvailability({ type, date, partySize }) {
+  return type === 'event'
+    ? api.get(withQuery('/events/availability', { date }))
+    : api.get(withQuery('/reservations/availability', { date, partySize }))
+}
+
+export const fetchClosures = async () => (await api.get('/closures')).closures
+export const addClosure = (date, reason) => api.post('/closures', { date, reason })
+export const removeClosure = (date) => api.delete(`/closures/${date}`)

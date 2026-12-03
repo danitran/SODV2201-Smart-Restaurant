@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router'
 import { useAuth } from '../../context/AuthContext.js'
 import { useCart } from '../../context/CartContext.js'
 import { useToast } from '../../context/ToastContext.js'
+import { getErrorMessage } from '../../services/apiError.js'
 import { Icon, LogoMark } from '../common/Icon.jsx'
 import { NotificationBell } from './NotificationBell.jsx'
 
@@ -15,10 +16,15 @@ export function Navbar() {
 
   const closeMenu = () => setMenuOpen(false)
 
-  const handleLogout = () => {
-    logout()
-    showToast('You are signed out.', { type: 'info' })
-    navigate('/')
+  const handleLogout = async () => {
+    closeMenu()
+    try {
+      await logout()
+      showToast('You are signed out.', { type: 'info' })
+      navigate('/')
+    } catch (error) {
+      showToast(getErrorMessage(error, 'Could not sign out. Check your connection and try again.'), { type: 'error' })
+    }
   }
 
   return (

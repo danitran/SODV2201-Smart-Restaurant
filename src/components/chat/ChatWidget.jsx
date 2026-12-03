@@ -1,16 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { useAuth } from '../../context/AuthContext.js'
 import { useCart } from '../../context/CartContext.js'
 import { useRestaurant } from '../../context/RestaurantContext.js'
 import { useToast } from '../../context/ToastContext.js'
-import { SUGGESTED_QUESTIONS } from '../../data/aiDataset.js'
-import { getAssistantReply } from '../../services/aiService.js'
+import { getErrorMessage } from '../../services/apiError.js'
+import { askAssistant, fetchAssistantInfo } from '../../services/assistantService.js'
 import { formatPrice } from '@shared/format.js'
 import { DishImage } from '../common/DishImage.jsx'
 import { Icon } from '../common/Icon.jsx'
 
-const THINKING_MS = 650
+const STARTER_QUESTIONS = [
+  "What are today's specials?",
+  'What vegetarian meals do you have?',
+  'What do you recommend?',
+  'Do you have gluten-free options?',
+  'What is the most popular dessert?',
+  'What did I order last time?',
+]
 
 const welcome = {
   id: 'welcome',
@@ -19,8 +25,7 @@ const welcome = {
 }
 
 export function ChatWidget() {
-  const { user, ownerId } = useAuth()
-  const { menu, orders } = useRestaurant()
+  const { menu } = useRestaurant()
   const { addItem } = useCart()
   const { showToast } = useToast()
 
@@ -28,9 +33,10 @@ export function ChatWidget() {
   const [messages, setMessages] = useState([welcome])
   const [draft, setDraft] = useState('')
   const [typing, setTyping] = useState(false)
+  const [info, setInfo] = useState({ engine: 'local', suggestions: STARTER_QUESTIONS })
   const listRef = useRef(null)
   const inputRef = useRef(null)
-  const timerRef = useRef(null)
+  const conversation = useRef(0)
 
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
@@ -40,20 +46,29 @@ export function ChatWidget() {
     if (open) inputRef.current?.focus()
   }, [open])
 
-  useEffect(() => () => clearTimeout(timerRef.current), [])
+  useEffect(() => {
+    if (!open) return
+    fetchAssistantInfo()
+      .then(setInfo)
+      .catch(() => {})
+  }, [open])
 
-  const ask = (question) => {
+  const ask = async (question) => {
     const text = question.trim()
     if (!text || typing) return
-    setMessages((current) => [...current, { id: `u-${Date.now()}`, from: 'user', text }])
+    const current = conversation.current
+    setMessages((list) => [...list, { id: `u-${Date.now()}`, from: 'user', text }])
     setDraft('')
     setTyping(true)
-
-    timerRef.current = setTimeout(() => {
-      const reply = getAssistantReply(text, { menu, orders, user, ownerId })
-      setMessages((current) => [...current, { id: `a-${Date.now()}`, from: 'assistant', ...reply }])
-      setTyping(false)
-    }, THINKING_MS)
+    let reply
+    try {
+      reply = await askAssistant(text)
+    } catch (error) {
+      reply = { text: getErrorMessage(error, 'The assistant is not available right now. Please try again.') }
+    }
+    if (current !== conversation.current) return
+    setMessages((list) => [...list, { id: `a-${Date.now()}`, from: 'assistant', ...reply }])
+    setTyping(false)
   }
 
   const handleSubmit = (event) => {
@@ -67,7 +82,7 @@ export function ChatWidget() {
   }
 
   const clearChat = () => {
-    clearTimeout(timerRef.current)
+    conversation.current += 1
     setTyping(false)
     setMessages([welcome])
   }
@@ -86,7 +101,7 @@ export function ChatWidget() {
             </span>
             <div>
               <h2>Basil &amp; Brick assistant</h2>
-              <p>Simulated AI using our menu and your orders</p>
+              <p>{info.engine === 'gemini' ? 'Google Gemini with our live menu and your orders' : 'Answers from our live menu and your orders'}</p>
             </div>
             <button type="button" className="icon-button" onClick={clearChat} aria-label="Start a new conversation" title="New conversation">
               <Icon name="refresh" size={18} />
@@ -146,7 +161,7 @@ export function ChatWidget() {
           </ol>
 
           <div className="chat__suggestions" role="group" aria-label="Suggested questions">
-            {SUGGESTED_QUESTIONS.map((question) => (
+            {info.suggestions.map((question) => (
               <button key={question} type="button" className="chat__chip" onClick={() => ask(question)} disabled={typing}>
                 {question}
               </button>
@@ -164,7 +179,7 @@ export function ChatWidget() {
               autoComplete="off"
               placeholder="Ask about the menu or your order…"
               value={draft}
-              maxLength={200}
+              maxLength={300}
               onChange={(event) => setDraft(event.target.value)}
             />
             <button type="submit" className="icon-button chat__send" disabled={!draft.trim() || typing} aria-label="Send">

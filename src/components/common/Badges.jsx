@@ -1,5 +1,5 @@
 import { DIETARY_TAGS } from '@shared/restaurantInfo.js'
-import { getStatusLabel } from '../../services/orderService.js'
+import { getStatusLabel } from '@shared/orders.js'
 
 const RESERVATION_LABELS = {
   pending: 'Awaiting approval',

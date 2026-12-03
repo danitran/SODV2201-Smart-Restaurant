@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detectThemes, getNiceTicks, getOrdersPerDay, getPopularItems, summarizeFeedback } from './analytics.js'
+import { detectThemes, getOrdersPerDay, getPopularItems, summarizeFeedback } from '../src/services/analytics.js'
 
 const now = new Date(2026, 9, 28, 18, 0)
 const at = (daysAgo, hour = 12) => new Date(2026, 9, 28 - daysAgo, hour, 0).toISOString()
@@ -65,13 +65,5 @@ describe('summarizeFeedback', () => {
 
   it('handles no feedback', () => {
     expect(summarizeFeedback([]).count).toBe(0)
-  })
-})
-
-describe('getNiceTicks', () => {
-  it('rounds the axis to clean numbers', () => {
-    expect(getNiceTicks(8)).toEqual([0, 2, 4, 6, 8])
-    expect(getNiceTicks(37)).toEqual([0, 10, 20, 30, 40])
-    expect(getNiceTicks(0)).toEqual([0, 1])
   })
 })

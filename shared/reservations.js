@@ -31,16 +31,6 @@ export function isSlotInPast(date, time, now = new Date()) {
   return toMinutes(time) <= now.getHours() * 60 + now.getMinutes()
 }
 
-export function getBookedSeats(reservations, date, time, ignoreId = null) {
-  return reservations
-    .filter((r) => r.date === date && r.time === time && r.status !== 'cancelled' && r.id !== ignoreId)
-    .reduce((sum, r) => sum + Number(r.partySize), 0)
-}
-
-export function getSeatsLeft(reservations, date, time) {
-  return Math.max(0, RESERVATION_RULES.seatsPerSlot - getBookedSeats(reservations, date, time))
-}
-
 export function sortByDateTime(reservations) {
   return [...reservations].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
 }

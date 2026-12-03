@@ -14,7 +14,7 @@ import { GuestCheck } from '../components/orders/GuestCheck.jsx'
 import { OrderTypePicker } from '../components/orders/OrderTypePicker.jsx'
 
 export default function Checkout() {
-  const { user, ownerId } = useAuth()
+  const { user } = useAuth()
   const { lines, blockedLines, orderType, setOrderType, clearCart } = useCart()
   const { placeOrder } = useRestaurant()
   const { showToast } = useToast()
@@ -66,8 +66,6 @@ export default function Checkout() {
     setSubmitting(true)
     try {
       const order = await placeOrder({
-        ownerId,
-        userId: user?.id ?? null,
         customer: { name: form.name, phone: form.phone, email: form.email, address: form.address },
         type: orderType,
         items: lines.map((line) => ({ itemId: line.itemId, quantity: line.quantity })),

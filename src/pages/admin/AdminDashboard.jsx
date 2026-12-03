@@ -1,47 +1,54 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useRestaurant } from '../../context/RestaurantContext.js'
 import { useToast } from '../../context/ToastContext.js'
 import { useNow } from '../../hooks/useNow.js'
+import { fetchDashboard } from '../../services/adminService.js'
 import { getErrorMessage } from '../../services/apiError.js'
-import {
-  getFeedbackInLastDays,
-  getOrdersInLastDays,
-  getOrdersPerDay,
-  getOrdersPerWeek,
-  getPopularItems,
-  getTodayStats,
-  summarizeFeedback,
-} from '../../utils/analytics.js'
-import { formatDateTime, formatPrice, roundMoney } from '@shared/format.js'
+import { formatDateTime, formatPrice, pluralize } from '@shared/format.js'
 import { Stars } from '../../components/common/Badges.jsx'
+import { EmptyState, Spinner } from '../../components/common/Feedback.jsx'
 import { Icon } from '../../components/common/Icon.jsx'
 import { ConfirmDialog } from '../../components/common/Modal.jsx'
 import { BarList, ColumnChart } from '../../components/admin/Charts.jsx'
 
 const PERIODS = {
-  week: { label: 'Last 7 days', days: 7 },
-  month: { label: 'Last 4 weeks', days: 28 },
+  week: { label: 'Last 7 days' },
+  month: { label: 'Last 4 weeks' },
 }
 
 export default function AdminDashboard() {
-  const { menu, orders, reservations, feedback, resetDemoData } = useRestaurant()
+  const { liveTick, resetDemoData } = useRestaurant()
   const { showToast } = useToast()
   const now = useNow()
   const [period, setPeriod] = useState('week')
   const [confirmReset, setConfirmReset] = useState(false)
   const [resetting, setResetting] = useState(false)
+  const [dashboard, setDashboard] = useState({ period: null, data: null, error: '' })
 
-  const today = getTodayStats(orders, now)
-  const waitingEvents = reservations.filter((reservation) => reservation.status === 'pending').length
-  const allFeedback = summarizeFeedback(feedback)
+  useEffect(() => {
+    let active = true
+    fetchDashboard(period)
+      .then((data) => active && setDashboard({ period, data, error: '' }))
+      .catch((error) => active && setDashboard((current) => ({ ...current, error: getErrorMessage(error) })))
+    return () => {
+      active = false
+    }
+  }, [period, liveTick.orders, liveTick.feedback, liveTick.events, liveTick.reservations, liveTick.users, liveTick.menu])
 
-  const { days, label: periodLabel } = PERIODS[period]
-  const periodOrders = getOrdersInLastDays(orders, days, now).filter((order) => order.status !== 'cancelled')
-  const series = period === 'week' ? getOrdersPerDay(orders, 7, now) : getOrdersPerWeek(orders, 4, now)
-  const periodSales = roundMoney(periodOrders.reduce((sum, order) => sum + order.total, 0))
-  const topDishes = getPopularItems(periodOrders, menu, { limit: 5 })
-  const reviews = summarizeFeedback(getFeedbackInLastDays(feedback, days, now))
+  const { data } = dashboard
+  if (!data) {
+    return dashboard.error ? (
+      <EmptyState icon="lock" title="The dashboard could not load">
+        {dashboard.error}
+      </EmptyState>
+    ) : (
+      <Spinner label="Loading the dashboard…" />
+    )
+  }
+
+  const { today, waitingEvents, bookingsToday, ratings: allFeedback } = data
+  const { label: periodLabel, orderCount, sales: periodSales, series, topDishes, reviews } = data.period
 
   const handleReset = async () => {
     setResetting(true)
@@ -87,7 +94,9 @@ export default function AdminDashboard() {
         <div className="stat">
           <span className="stat__label">Event requests waiting</span>
           <span className="stat__value">{waitingEvents}</span>
-          <Link to="/admin/reservations">Review bookings</Link>
+          <span className="stat__note">
+            {pluralize(bookingsToday, 'table')} booked today · <Link to="/admin/reservations">Review</Link>
+          </span>
         </div>
         <div className="stat">
           <span className="stat__label">Average rating</span>
@@ -109,12 +118,12 @@ export default function AdminDashboard() {
 
       <div className="dash-grid">
         <section className="panel" aria-labelledby="orders-chart-title">
-          <h2 id="orders-chart-title">{period === 'week' ? 'Orders per day' : 'Orders per week'}</h2>
+          <h2 id="orders-chart-title">{data.period.id === 'week' ? 'Orders per day' : 'Orders per week'}</h2>
           <p className="chart-caption">
-            {periodOrders.length} orders and {formatPrice(periodSales)} in sales, {periodLabel.toLowerCase()}. Cancelled
+            {orderCount} orders and {formatPrice(periodSales)} in sales, {periodLabel.toLowerCase()}. Cancelled
             orders are not counted.
           </p>
-          <ColumnChart data={series} caption={`${period === 'week' ? 'Orders per day' : 'Orders per week'}, ${periodLabel}`} />
+          <ColumnChart data={series} caption={`${data.period.id === 'week' ? 'Orders per day' : 'Orders per week'}, ${periodLabel}`} />
         </section>
 
         <section className="panel" aria-labelledby="top-dishes-title">

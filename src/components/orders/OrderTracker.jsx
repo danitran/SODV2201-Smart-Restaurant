@@ -1,5 +1,5 @@
 import { ORDER_FLOW } from '@shared/restaurantInfo.js'
-import { getStatusLabel } from '../../services/orderService.js'
+import { getStatusLabel } from '@shared/orders.js'
 import { formatDateTime } from '@shared/format.js'
 
 export function OrderTracker({ order }) {

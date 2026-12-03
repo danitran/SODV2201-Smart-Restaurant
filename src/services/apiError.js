@@ -1,8 +1,9 @@
 export class ApiError extends Error {
-  constructor(message, fieldErrors = {}) {
+  constructor(message, fieldErrors = {}, status = 0) {
     super(message)
     this.name = 'ApiError'
     this.fieldErrors = fieldErrors
+    this.status = status
   }
 }
 

@@ -5,23 +5,23 @@ import { useRestaurant } from '../../context/RestaurantContext.js'
 import { useToast } from '../../context/ToastContext.js'
 import { describeBooking } from '../../services/reservationService.js'
 import { formatDate, formatPrice, formatTime, pluralize } from '@shared/format.js'
+import { getErrorMessage } from '../../services/apiError.js'
 import { ErrorBoundary } from '../common/ErrorBoundary.jsx'
+import { Spinner } from '../common/Feedback.jsx'
 import { Icon, LogoMark } from '../common/Icon.jsx'
+
+const isFresh = (iso) => Date.now() - new Date(iso).getTime() < 60_000
 
 function NewActivityWatcher() {
   const { orders, reservations } = useRestaurant()
   const { showToast } = useToast()
-  const seen = useRef(null)
+  const seen = useRef(new Set())
 
   useEffect(() => {
-    const ids = [...orders.map((order) => order.id), ...reservations.map((reservation) => reservation.id)]
-    if (seen.current === null) {
-      seen.current = new Set(ids)
-      return
-    }
     for (const order of orders) {
       if (seen.current.has(order.id)) continue
       seen.current.add(order.id)
+      if (!isFresh(order.createdAt)) continue
       const dishes = pluralize(order.items.reduce((sum, line) => sum + line.quantity, 0), 'dish', 'dishes')
       showToast(`${order.id}: ${dishes}, ${formatPrice(order.total)}, ${order.type}.`, {
         type: 'info',
@@ -31,6 +31,7 @@ function NewActivityWatcher() {
     for (const reservation of reservations) {
       if (seen.current.has(reservation.id)) continue
       seen.current.add(reservation.id)
+      if (!isFresh(reservation.createdAt)) continue
       showToast(`${describeBooking(reservation)} on ${formatDate(reservation.date)} at ${formatTime(reservation.time)}.`, {
         type: 'info',
         title: reservation.type === 'event' ? 'New event request' : 'New table booking',
@@ -43,16 +44,21 @@ function NewActivityWatcher() {
 
 export function AdminLayout() {
   const { user, logout } = useAuth()
-  const { orders, reservations } = useRestaurant()
+  const { orders, reservations, loading } = useRestaurant()
+  const { showToast } = useToast()
   const navigate = useNavigate()
   const { pathname } = useLocation()
 
   const newOrders = orders.filter((order) => order.status === 'pending').length
   const waitingEvents = reservations.filter((reservation) => reservation.status === 'pending').length
 
-  const handleLogout = () => {
-    logout()
-    navigate('/')
+  const handleLogout = async () => {
+    try {
+      await logout()
+      navigate('/')
+    } catch (error) {
+      showToast(getErrorMessage(error, 'Could not sign out. Check your connection and try again.'), { type: 'error' })
+    }
   }
 
   return (
@@ -100,9 +106,7 @@ export function AdminLayout() {
       </aside>
 
       <main className="admin-main" id="main">
-        <ErrorBoundary key={pathname}>
-          <Outlet />
-        </ErrorBoundary>
+        <ErrorBoundary key={pathname}>{loading ? <Spinner label="Loading…" /> : <Outlet />}</ErrorBoundary>
       </main>
     </div>
   )

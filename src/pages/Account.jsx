@@ -6,13 +6,65 @@ import { useRestaurant } from '../context/RestaurantContext.js'
 import { useToast } from '../context/ToastContext.js'
 import { DIETARY_TAGS } from '@shared/restaurantInfo.js'
 import { getErrorMessage } from '../services/apiError.js'
-import { formatDateTime, formatPrice } from '@shared/format.js'
+import { formatDateTime, formatPrice, pluralize } from '@shared/format.js'
 import { focusFirstError } from '../utils/dom.js'
 import { hasErrors, validateProfile } from '@shared/validation.js'
 import { StatusBadge } from '../components/common/Badges.jsx'
 import { EmptyState } from '../components/common/Feedback.jsx'
 import { TextField } from '../components/common/FormFields.jsx'
+import { Modal } from '../components/common/Modal.jsx'
 import { ReservationList } from '../components/reservations/ReservationList.jsx'
+
+function DeleteAccount({ onDelete }) {
+  const [open, setOpen] = useState(false)
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const close = () => {
+    setOpen(false)
+    setPassword('')
+    setError('')
+  }
+
+  const confirm = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await onDelete(password)
+    } catch (deleteError) {
+      setError(deleteError.fieldErrors?.password ?? getErrorMessage(deleteError))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <p className="muted small">Deleting your account removes your profile. Past orders stay with the restaurant for its records.</p>
+      <button type="button" className="button button--danger button--small" onClick={() => setOpen(true)}>
+        Delete my account
+      </button>
+      <Modal
+        open={open}
+        title="Delete your account?"
+        onClose={close}
+        footer={
+          <>
+            <button type="button" className="button button--secondary" onClick={close} disabled={busy}>
+              Keep my account
+            </button>
+            <button type="button" className="button" onClick={confirm} disabled={busy || !password}>
+              {busy ? 'Deleting…' : 'Delete account'}
+            </button>
+          </>
+        }
+      >
+        <p>This cannot be undone. Enter your password to confirm.</p>
+        <TextField label="Password" name="password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} error={error} />
+      </Modal>
+    </>
+  )
+}
 
 function ProfileForm({ user, onSave }) {
   const [form, setForm] = useState({
@@ -83,16 +135,14 @@ function ProfileForm({ user, onSave }) {
 }
 
 export default function Account() {
-  const { user, saveProfile } = useAuth()
-  const { orders, reservations, updateReservationStatus } = useRestaurant()
+  const { user, saveProfile, deleteAccount } = useAuth()
+  const { orders, reservations, updateReservation, cancelReservation } = useRestaurant()
   const { addItem } = useCart()
   const { showToast } = useToast()
   const navigate = useNavigate()
 
-  const myOrders = orders
-    .filter((order) => order.userId === user.id)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  const myBookings = reservations.filter((reservation) => reservation.userId === user.id || reservation.ownerId === user.id)
+  const myOrders = orders.filter((order) => order.userId === user.id)
+  const myBookings = reservations.filter((reservation) => reservation.userId === user.id)
 
   const handleSave = async (changes) => {
     try {
@@ -112,11 +162,22 @@ export default function Account() {
 
   const cancelBooking = async (reservation) => {
     try {
-      await updateReservationStatus(reservation.id, 'cancelled', 'customer')
+      await cancelReservation(reservation)
       showToast(`Booking ${reservation.id} was cancelled.`, { type: 'info' })
     } catch (error) {
       showToast(getErrorMessage(error), { type: 'error' })
     }
+  }
+
+  const changeBooking = async (reservation, changes) => {
+    const updated = await updateReservation(reservation, changes)
+    showToast(`${updated.id} was changed.`)
+  }
+
+  const handleDelete = async (password) => {
+    await deleteAccount(password)
+    showToast('Your account was deleted.', { type: 'info' })
+    navigate('/')
   }
 
   return (
@@ -133,7 +194,7 @@ export default function Account() {
           <section className="panel" aria-labelledby="history-title">
             <div className="panel__title">
               <h2 id="history-title">Order history</h2>
-              <span className="muted small">{myOrders.length} orders</span>
+              <span className="muted small">{pluralize(myOrders.length, 'order', 'orders')}</span>
             </div>
             {myOrders.length === 0 ? (
               <EmptyState icon="ticket" title="No orders yet" actions={<Link className="button" to="/menu">Browse the menu</Link>}>
@@ -174,14 +235,20 @@ export default function Account() {
                 Book a table
               </Link>
             </div>
-            <ReservationList reservations={myBookings} onCancel={cancelBooking} emptyText="You have no bookings yet." />
+            <ReservationList reservations={myBookings} onCancel={cancelBooking} onChange={changeBooking} emptyText="You have no bookings yet." />
           </section>
         </div>
 
-        <section className="panel" aria-labelledby="profile-title">
-          <h2 id="profile-title">Profile and preferences</h2>
-          <ProfileForm user={user} onSave={handleSave} />
-        </section>
+        <div>
+          <section className="panel" aria-labelledby="profile-title">
+            <h2 id="profile-title">Profile and preferences</h2>
+            <ProfileForm user={user} onSave={handleSave} />
+          </section>
+          <section className="panel" aria-labelledby="delete-title">
+            <h2 id="delete-title">Delete account</h2>
+            <DeleteAccount onDelete={handleDelete} />
+          </section>
+        </div>
       </div>
     </div>
   )

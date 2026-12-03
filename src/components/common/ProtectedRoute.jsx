@@ -1,16 +1,31 @@
-import { Link, Navigate, useLocation } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../../context/AuthContext.js'
-import { EmptyState } from './Feedback.jsx'
+import { useToast } from '../../context/ToastContext.js'
+import { getErrorMessage } from '../../services/apiError.js'
+import { EmptyState, Spinner } from './Feedback.jsx'
 
 export function ProtectedRoute({ role, children }) {
-  const { user, logout } = useAuth()
+  const { user, ready, logout } = useAuth()
+  const { showToast } = useToast()
   const location = useLocation()
+  const navigate = useNavigate()
+
+  if (!ready) return <Spinner label="Checking your sign-in…" />
 
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
   }
 
   if (role && user.role !== role) {
+    const switchAccount = async () => {
+      try {
+        await logout()
+        navigate('/login', { state: { from: location.pathname } })
+      } catch (error) {
+        showToast(getErrorMessage(error), { type: 'error' })
+      }
+    }
+
     return (
       <div className="container page">
         <EmptyState
@@ -18,9 +33,9 @@ export function ProtectedRoute({ role, children }) {
           title="This area is for restaurant staff"
           actions={
             <>
-              <Link className="button" to="/login" state={{ from: location.pathname }} onClick={logout}>
+              <button type="button" className="button" onClick={switchAccount}>
                 Sign in as admin
-              </Link>
+              </button>
               <Link className="button button--secondary" to="/">
                 Back to the restaurant
               </Link>

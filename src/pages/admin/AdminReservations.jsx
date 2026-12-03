@@ -1,14 +1,96 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRestaurant } from '../../context/RestaurantContext.js'
 import { useToast } from '../../context/ToastContext.js'
 import { useNow } from '../../hooks/useNow.js'
 import { getErrorMessage } from '../../services/apiError.js'
-import { describeBooking, getEventLabel } from '../../services/reservationService.js'
-import { formatDate, formatDateTime, formatTime } from '@shared/format.js'
+import { addClosure, describeBooking, fetchClosures, getEventLabel, removeClosure } from '../../services/reservationService.js'
+import { formatDate, formatDateTime, formatTime, toDateInputValue } from '@shared/format.js'
 import { isUpcoming, sortByDateTime } from '@shared/reservations.js'
 import { StatusBadge } from '../../components/common/Badges.jsx'
 import { EmptyState } from '../../components/common/Feedback.jsx'
+import { TextField } from '../../components/common/FormFields.jsx'
 import { ConfirmDialog } from '../../components/common/Modal.jsx'
+
+function ClosedDays() {
+  const now = useNow()
+  const { liveTick } = useRestaurant()
+  const { showToast } = useToast()
+  const [closures, setClosures] = useState([])
+  const [form, setForm] = useState({ date: '', reason: '' })
+  const [errors, setErrors] = useState({})
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    fetchClosures()
+      .then(setClosures)
+      .catch(() => {})
+  }, [liveTick.closures])
+
+  const handleChange = (event) => {
+    const { name, value } = event.target
+    setForm((current) => ({ ...current, [name]: value }))
+    setErrors((current) => ({ ...current, [name]: undefined }))
+  }
+
+  const add = async (event) => {
+    event.preventDefault()
+    setBusy(true)
+    setErrors({})
+    try {
+      const { existingBookings } = await addClosure(form.date, form.reason)
+      setForm({ date: '', reason: '' })
+      setClosures(await fetchClosures())
+      showToast(
+        existingBookings
+          ? `Closed day added. ${existingBookings} booking${existingBookings === 1 ? ' is' : 's are'} already on that day, so please call ${existingBookings === 1 ? 'that guest' : 'those guests'}.`
+          : 'Closed day added. Customers can no longer book it.',
+      )
+    } catch (error) {
+      const fields = error.fieldErrors ?? {}
+      setErrors(fields)
+      if (Object.keys(fields).length === 0) showToast(getErrorMessage(error), { type: 'error' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async (date) => {
+    try {
+      await removeClosure(date)
+      setClosures(await fetchClosures())
+      showToast(`${formatDate(date)} is open for bookings again.`)
+    } catch (error) {
+      showToast(getErrorMessage(error), { type: 'error' })
+    }
+  }
+
+  return (
+    <section className="panel closures" aria-labelledby="closures-title">
+      <h2 id="closures-title">Closed days</h2>
+      <p className="muted small">Customers cannot book tables or events on these days.</p>
+      {closures.length > 0 && (
+        <ul className="closure-list">
+          {closures.map((closure) => (
+            <li key={closure.date}>
+              <strong>{formatDate(closure.date)}</strong>
+              <span className="muted">{closure.reason}</span>
+              <button type="button" className="link-button" onClick={() => remove(closure.date)} aria-label={`Open again on ${formatDate(closure.date)}`}>
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form className="closure-form" onSubmit={add} noValidate>
+        <TextField label="Date" name="date" type="date" min={toDateInputValue(now)} value={form.date} onChange={handleChange} error={errors.date} />
+        <TextField label="Reason" name="reason" placeholder="Staff training" value={form.reason} onChange={handleChange} error={errors.reason} />
+        <button type="submit" className="button button--secondary" disabled={busy}>
+          Close this day
+        </button>
+      </form>
+    </section>
+  )
+}
 
 const STATUS_FILTERS = [
   { value: 'pending', label: 'Waiting for approval' },
@@ -18,7 +100,7 @@ const STATUS_FILTERS = [
 ]
 
 export default function AdminReservations() {
-  const { reservations, updateReservationStatus } = useRestaurant()
+  const { reservations, setEventStatus, cancelReservation } = useRestaurant()
   const { showToast } = useToast()
   const now = useNow()
 
@@ -48,7 +130,8 @@ export default function AdminReservations() {
   const change = async (reservation, nextStatus) => {
     setBusyId(reservation.id)
     try {
-      await updateReservationStatus(reservation.id, nextStatus, 'admin')
+      if (reservation.type === 'event') await setEventStatus(reservation, nextStatus)
+      else await cancelReservation(reservation)
       showToast(
         nextStatus === 'confirmed'
           ? `${reservation.id} approved. ${reservation.name} was notified.`
@@ -103,6 +186,8 @@ export default function AdminReservations() {
         </div>
       </div>
 
+      <ClosedDays />
+
       {filtered.length === 0 ? (
         <EmptyState icon="calendar" title="No bookings match these filters">
           Try another status or switch between upcoming and past.
@@ -124,7 +209,7 @@ export default function AdminReservations() {
                       {reservation.name}, {describeBooking(reservation)}
                     </span>
                     <span className="muted">
-                      {reservation.type === 'event' ? getEventLabel(reservation.eventType) : 'Table booking'}, code{' '}
+                      {reservation.type === 'event' ? `${getEventLabel(reservation.eventType)}, private room` : `Table ${reservation.table ?? 'not assigned'}`}, code{' '}
                       {reservation.id}, booked {formatDateTime(reservation.createdAt)}
                     </span>
                     <span>
@@ -141,7 +226,7 @@ export default function AdminReservations() {
                     )}
                     {upcoming && reservation.status !== 'cancelled' && (
                       <button type="button" className="button button--danger button--small" disabled={busy} onClick={() => setToCancel(reservation)}>
-                        Cancel
+                        {reservation.status === 'pending' ? 'Decline' : 'Cancel'}
                       </button>
                     )}
                   </div>

@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router'
-import { useAuth } from '../../context/AuthContext.js'
 import { useRestaurant } from '../../context/RestaurantContext.js'
 import { useToast } from '../../context/ToastContext.js'
 import { ChatWidget } from '../chat/ChatWidget.jsx'
 import { Cursor3D } from '../common/Cursor3D.jsx'
 import { ErrorBoundary } from '../common/ErrorBoundary.jsx'
+import { Spinner } from '../common/Feedback.jsx'
 import { Footer } from './Footer.jsx'
 import { Navbar } from './Navbar.jsx'
 
@@ -17,27 +17,52 @@ function ScrollToTop() {
   return null
 }
 
+const isFresh = (iso) => Date.now() - new Date(iso).getTime() < 60_000
+
 function UpdateWatcher() {
-  const { ownerId } = useAuth()
   const { notifications } = useRestaurant()
   const { showToast } = useToast()
-  const seen = useRef(null)
+  const seen = useRef(new Set())
 
   useEffect(() => {
-    if (seen.current === null) {
-      seen.current = new Set(notifications.map((notification) => notification.id))
-      return
-    }
     for (const notification of notifications) {
       if (seen.current.has(notification.id)) continue
       seen.current.add(notification.id)
-      if (notification.ownerId === ownerId && notification.source === 'restaurant') {
+      if (notification.source === 'restaurant' && !notification.read && isFresh(notification.createdAt)) {
         showToast(notification.message, { type: 'info', title: notification.title })
       }
     }
-  }, [notifications, ownerId, showToast])
+  }, [notifications, showToast])
 
   return null
+}
+
+function ServerBanner() {
+  const { loadError, refresh } = useRestaurant()
+  if (!loadError) return null
+  return (
+    <div className="container">
+      <p className="form-banner server-banner" role="alert">
+        {loadError}{' '}
+        <button type="button" className="link-button" onClick={refresh}>
+          Try again
+        </button>
+      </p>
+    </div>
+  )
+}
+
+// Pages wait for the first answer from the server, so carts, forms and lists never flash as empty.
+function PageContent() {
+  const { loading } = useRestaurant()
+  if (loading) {
+    return (
+      <div className="container page page-loading">
+        <Spinner label="Loading…" />
+      </div>
+    )
+  }
+  return <Outlet />
 }
 
 export function CustomerLayout() {
@@ -50,9 +75,10 @@ export function CustomerLayout() {
       <ScrollToTop />
       <UpdateWatcher />
       <Navbar />
+      <ServerBanner />
       <main id="main" className="site-main">
         <ErrorBoundary key={pathname}>
-          <Outlet />
+          <PageContent />
         </ErrorBoundary>
       </main>
       <Footer />

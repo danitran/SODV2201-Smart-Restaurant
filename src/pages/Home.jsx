@@ -4,7 +4,6 @@ import { useRestaurant } from '../context/RestaurantContext.js'
 import { useToast } from '../context/ToastContext.js'
 import { PRICING, RESTAURANT } from '@shared/restaurantInfo.js'
 import { useTilt } from '../hooks/useTilt.js'
-import { getPopularItems } from '../utils/analytics.js'
 import { formatPrice } from '@shared/format.js'
 import { DishImage } from '../components/common/DishImage.jsx'
 import { Icon } from '../components/common/Icon.jsx'
@@ -37,11 +36,11 @@ function SpecialFeature({ dish, isSpecial, onAdd }) {
 }
 
 export default function Home() {
-  const { menu, orders } = useRestaurant()
+  const { menu, popular: popularDishes } = useRestaurant()
   const { addItem, getQuantity } = useCart()
   const { showToast } = useToast()
 
-  const popular = getPopularItems(orders, menu, { limit: 4 })
+  const popular = popularDishes.map((dish) => ({ ...dish, ...menu.find((item) => item.id === dish.id) }))
   const special = menu.find((item) => item.isSpecial)
 
   const handleAdd = (dish) => {

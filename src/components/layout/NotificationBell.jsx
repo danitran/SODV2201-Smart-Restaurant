@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { useAuth } from '../../context/AuthContext.js'
 import { useRestaurant } from '../../context/RestaurantContext.js'
 import { timeAgo } from '@shared/format.js'
 import { Icon } from '../common/Icon.jsx'
 
 export function NotificationBell() {
-  const { ownerId } = useAuth()
-  const { notifications, markAllNotificationsRead } = useRestaurant()
+  const { notifications: mine, markAllNotificationsRead } = useRestaurant()
   const [open, setOpen] = useState(false)
   const wrapperRef = useRef(null)
 
-  const mine = notifications.filter((notification) => notification.ownerId === ownerId)
   const unread = mine.filter((notification) => !notification.read).length
 
   useEffect(() => {
@@ -33,7 +30,7 @@ export function NotificationBell() {
   const toggle = () => {
     const willOpen = !open
     setOpen(willOpen)
-    if (willOpen && unread > 0) markAllNotificationsRead(ownerId)
+    if (willOpen && unread > 0) markAllNotificationsRead().catch(() => {})
   }
 
   return (
