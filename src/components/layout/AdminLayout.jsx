@@ -10,18 +10,24 @@ import { ErrorBoundary } from '../common/ErrorBoundary.jsx'
 import { Spinner } from '../common/Feedback.jsx'
 import { Icon, LogoMark } from '../common/Icon.jsx'
 
-const isFresh = (iso) => Date.now() - new Date(iso).getTime() < 60_000
-
+// Announces orders and bookings that arrive while the dashboard is open (not the ones already there).
 function NewActivityWatcher() {
-  const { orders, reservations } = useRestaurant()
+  const { orders, reservations, loading } = useRestaurant()
   const { showToast } = useToast()
-  const seen = useRef(new Set())
+  const seen = useRef(null)
 
   useEffect(() => {
+    if (loading) {
+      seen.current = null
+      return
+    }
+    if (!seen.current) {
+      seen.current = new Set([...orders, ...reservations].map((record) => record.id))
+      return
+    }
     for (const order of orders) {
       if (seen.current.has(order.id)) continue
       seen.current.add(order.id)
-      if (!isFresh(order.createdAt)) continue
       const dishes = pluralize(order.items.reduce((sum, line) => sum + line.quantity, 0), 'dish', 'dishes')
       showToast(`${order.id}: ${dishes}, ${formatPrice(order.total)}, ${order.type}.`, {
         type: 'info',
@@ -31,13 +37,12 @@ function NewActivityWatcher() {
     for (const reservation of reservations) {
       if (seen.current.has(reservation.id)) continue
       seen.current.add(reservation.id)
-      if (!isFresh(reservation.createdAt)) continue
       showToast(`${describeBooking(reservation)} on ${formatDate(reservation.date)} at ${formatTime(reservation.time)}.`, {
         type: 'info',
         title: reservation.type === 'event' ? 'New event request' : 'New table booking',
       })
     }
-  }, [orders, reservations, showToast])
+  }, [orders, reservations, loading, showToast])
 
   return null
 }

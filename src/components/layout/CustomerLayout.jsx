@@ -17,22 +17,30 @@ function ScrollToTop() {
   return null
 }
 
-const isFresh = (iso) => Date.now() - new Date(iso).getTime() < 60_000
-
+// Pops up messages from the restaurant that arrive while the page is open. The first list after
+// loading (or after signing in or out) is only remembered, so old messages do not pop up again.
 function UpdateWatcher() {
-  const { notifications } = useRestaurant()
+  const { notifications, loading } = useRestaurant()
   const { showToast } = useToast()
-  const seen = useRef(new Set())
+  const seen = useRef(null)
 
   useEffect(() => {
+    if (loading) {
+      seen.current = null
+      return
+    }
+    if (!seen.current) {
+      seen.current = new Set(notifications.map((notification) => notification.id))
+      return
+    }
     for (const notification of notifications) {
       if (seen.current.has(notification.id)) continue
       seen.current.add(notification.id)
-      if (notification.source === 'restaurant' && !notification.read && isFresh(notification.createdAt)) {
+      if (notification.source === 'restaurant' && !notification.read) {
         showToast(notification.message, { type: 'info', title: notification.title })
       }
     }
-  }, [notifications, showToast])
+  }, [notifications, loading, showToast])
 
   return null
 }
