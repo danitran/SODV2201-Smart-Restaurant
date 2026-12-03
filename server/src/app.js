@@ -10,6 +10,8 @@ import { loadUser } from './middleware/auth.js'
 import { apiNotFound, errorHandler } from './middleware/errors.js'
 import { authRouter } from './routes/auth.js'
 import { healthRouter } from './routes/health.js'
+import { menuRouter } from './routes/menu.js'
+import { streamRouter } from './routes/stream.js'
 import { usersRouter } from './routes/users.js'
 
 const distDir = fileURLToPath(new URL('../../dist', import.meta.url))
@@ -32,6 +34,7 @@ export function createApp() {
 
   const api = express.Router()
   api.use(healthRouter)
+  api.use(streamRouter)
   api.use(
     session({
       name: 'bb.sid',
@@ -49,6 +52,7 @@ export function createApp() {
   api.use(loadUser)
   api.use(authRouter)
   api.use(usersRouter)
+  api.use(menuRouter)
   app.use('/api', api)
   app.use('/api', apiNotFound)
 
