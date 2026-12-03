@@ -53,7 +53,13 @@ describe('validateReservation', () => {
     const event = { ...booking, type: 'event', partySize: 8, eventType: '' }
     expect(validateReservation(event, now)).toHaveProperty('partySize')
     expect(validateReservation(event, now)).toHaveProperty('eventType')
-    expect(validateReservation({ ...event, partySize: 30, eventType: 'corporate' }, now)).toEqual({})
+    expect(validateReservation({ ...event, date: '2026-10-31', partySize: 30, eventType: 'corporate' }, now)).toEqual({})
+  })
+
+  it('events need two days of notice and must start by 7 PM', () => {
+    const event = { ...booking, type: 'event', partySize: 20, eventType: 'birthday', date: '2026-10-31' }
+    expect(validateReservation({ ...event, date: '2026-10-29' }, now).date).toMatch(/notice/)
+    expect(validateReservation({ ...event, time: '20:00' }, now).time).toMatch(/7:00 PM/)
   })
 })
 

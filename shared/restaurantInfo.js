@@ -44,8 +44,8 @@ export const RESERVATION_RULES = {
   slotMinutes: 30,
   maxDaysAhead: 60,
   seatsPerSlot: 40,
-  table: { min: 1, max: 12 },
-  event: { min: 10, max: 60 },
+  table: { min: 1, max: 12, durationMinutes: 90 },
+  event: { min: 10, max: 60, minDaysAhead: 2, durationMinutes: 180, lastStart: '19:00' },
 }
 
 export const EVENT_TYPES = [

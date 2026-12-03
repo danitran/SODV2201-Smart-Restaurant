@@ -9,10 +9,18 @@ const toMinutes = (time) => {
 const toTime = (totalMinutes) =>
   `${String(Math.floor(totalMinutes / 60)).padStart(2, '0')}:${String(totalMinutes % 60).padStart(2, '0')}`
 
-export function getTimeSlots() {
+export function getTimeSlots(lastSlot = RESERVATION_RULES.lastSlot) {
   const slots = []
-  const last = toMinutes(RESERVATION_RULES.lastSlot)
+  const last = toMinutes(lastSlot)
   for (let m = toMinutes(RESERVATION_RULES.firstSlot); m <= last; m += RESERVATION_RULES.slotMinutes) {
+    slots.push(toTime(m))
+  }
+  return slots
+}
+
+export function getOccupiedSlots(start, durationMinutes) {
+  const slots = []
+  for (let m = toMinutes(start); m < toMinutes(start) + durationMinutes; m += RESERVATION_RULES.slotMinutes) {
     slots.push(toTime(m))
   }
   return slots

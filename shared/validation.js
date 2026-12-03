@@ -1,6 +1,6 @@
 import { CATEGORIES, DIETARY_TAGS, PRICING, RESERVATION_RULES } from './restaurantInfo.js'
 import { getTimeSlots, isSlotInPast } from './reservations.js'
-import { addDays, parseDateInput, toDateInputValue } from './format.js'
+import { addDays, formatTime, parseDateInput, toDateInputValue } from './format.js'
 
 export const hasErrors = (errors) => Object.keys(errors).length > 0
 
@@ -62,10 +62,14 @@ export function validateReservation(form, now = new Date()) {
     errors.date = 'Choose today or a later date.'
   } else if (form.date > lastDay) {
     errors.date = `We take bookings up to ${RESERVATION_RULES.maxDaysAhead} days ahead.`
+  } else if (isEvent && form.date < toDateInputValue(addDays(now, limits.minDaysAhead))) {
+    errors.date = `Events need at least ${limits.minDaysAhead} days' notice so the kitchen can prepare.`
   }
 
   if (!getTimeSlots().includes(form.time)) {
     errors.time = 'Choose a time between 11:00 AM and 9:00 PM.'
+  } else if (isEvent && form.time > limits.lastStart) {
+    errors.time = `Events start by ${formatTime(limits.lastStart)} so they finish before we close.`
   } else if (!errors.date && isSlotInPast(form.date, form.time, now)) {
     errors.time = 'That time has already passed today. Choose a later time.'
   }

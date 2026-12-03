@@ -57,8 +57,10 @@ describe('orders', () => {
   })
 })
 
+const inThreeDays = toDateInputValue(addDays(new Date(), 3))
+
 describe('reservations', () => {
-  const booking = { ...customer, date: tomorrow, time: '18:00', partySize: 4, type: 'table' }
+  const booking = { ...customer, date: inThreeDays, time: '18:00', partySize: 4, type: 'table' }
 
   it('confirms tables at once, but events wait for approval', async () => {
     const table = await createReservation(booking, { ownerId: 'guest-1' })
