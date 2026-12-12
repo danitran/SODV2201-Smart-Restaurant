@@ -38,7 +38,9 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   width: min(390px, calc(100vw - 2rem));
-  height: min(580px, calc(100vh - 7rem));
+  /* Stays below the sticky header on short screens: header + launcher + gaps = about 6.5rem + header. */
+  height: clamp(300px, calc(100vh - var(--header-height) - 6.5rem), 580px);
+  height: clamp(300px, calc(100dvh - var(--header-height) - 6.5rem), 580px);
   overflow: hidden;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
@@ -249,8 +251,14 @@
 }
 
 @media (max-width: 560px) {
+  /* The label is hidden on phones but stays readable by screen readers, so the button keeps its name. */
   .chat__launcher span {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .chat__launcher {
