@@ -12,7 +12,7 @@ import {
 } from './analytics.js'
 import { listMenu } from './menuService.js'
 
-const PERIODS = {
+export const PERIODS = {
   week: { label: 'Last 7 days', days: 7 },
   month: { label: 'Last 4 weeks', days: 28 },
 }
@@ -33,7 +33,7 @@ async function loadRecentOrders(now) {
   }))
 }
 
-async function loadFeedback() {
+export async function loadFeedback() {
   const rows = await query('SELECT * FROM feedback ORDER BY created_at')
   return rows.map((row) => ({
     id: row.id,
