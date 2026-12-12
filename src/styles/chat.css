@@ -251,8 +251,14 @@
 }
 
 @media (max-width: 560px) {
+  /* The label is hidden on phones but stays readable by screen readers, so the button keeps its name. */
   .chat__launcher span {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .chat__launcher {
