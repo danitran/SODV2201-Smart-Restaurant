@@ -41,29 +41,43 @@ export function RestaurantProvider({ children }) {
     ownerRef.current = owner
   }, [owner])
 
+  // Writes some of the current person's lists in one update. A reply that arrives after someone
+  // signed in or out belongs to the previous person, so it is dropped.
   const setPrivate = useCallback(
-    (name, update) =>
+    (changes) =>
       setPrivateLists((current) => {
-        // A reply that arrives after someone signed in or out belongs to the previous person, so it is dropped.
         if (owner !== ownerRef.current) return current
         const base = current.owner === owner ? current : { ...NOTHING_PRIVATE, owner }
-        return name ? { ...base, [name]: typeof update === 'function' ? update(base[name]) : update } : base
+        const next = { ...base }
+        for (const [name, update] of Object.entries(changes)) {
+          next[name] = typeof update === 'function' ? update(base[name]) : update
+        }
+        return next
       }),
     [owner],
   )
 
   const load = useCallback(
     async (lists) => {
-      const loaders = {
-        menu: async () => setMenu(await menuService.fetchMenu()),
-        popular: async () => setPopular(await menuService.fetchPopular()),
-        orders: async () => setPrivate('orders', await orderService.fetchOrders()),
-        reservations: async () => setPrivate('reservations', await reservationService.fetchBookings()),
-        notifications: async () => setPrivate('notifications', await notificationService.fetchNotifications()),
+      const fetchers = {
+        menu: menuService.fetchMenu,
+        popular: menuService.fetchPopular,
+        orders: orderService.fetchOrders,
+        reservations: reservationService.fetchBookings,
+        notifications: notificationService.fetchNotifications,
       }
-      const results = await Promise.allSettled([...new Set(lists)].map((name) => loaders[name]()))
-      // Even when a request failed, the lists now belong to the current person, so pages stop waiting.
-      if (lists.some((name) => PRIVATE_LISTS.includes(name))) setPrivate(null)
+      const names = [...new Set(lists)]
+      const results = await Promise.allSettled(names.map((name) => fetchers[name]()))
+      const loaded = Object.fromEntries(
+        results.flatMap((result, index) => (result.status === 'fulfilled' ? [[names[index], result.value]] : [])),
+      )
+      if ('menu' in loaded) setMenu(loaded.menu)
+      if ('popular' in loaded) setPopular(loaded.popular)
+      // All of the person's lists land together (even if one request failed), so pages and pop-up
+      // watchers never see a half-loaded set, such as bookings without the orders.
+      if (names.some((name) => PRIVATE_LISTS.includes(name))) {
+        setPrivate(Object.fromEntries(PRIVATE_LISTS.filter((name) => name in loaded).map((name) => [name, loaded[name]])))
+      }
       const failure = results.find((result) => result.status === 'rejected')
       setLoadError(failure ? getErrorMessage(failure.reason, 'Could not load the latest data from the server.') : '')
       setLoading(false)
@@ -95,11 +109,11 @@ export function RestaurantProvider({ children }) {
       return result
     }
     const keepOrder = (order) => {
-      setPrivate('orders', (current) => replaceById(current, order))
+      setPrivate({ orders: (current) => replaceById(current, order) })
       return order
     }
     const keepBooking = (booking) => {
-      setPrivate('reservations', (current) => replaceById(current, booking))
+      setPrivate({ reservations: (current) => replaceById(current, booking) })
       return booking
     }
 
