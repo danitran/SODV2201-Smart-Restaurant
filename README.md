@@ -1,20 +1,21 @@
 # Smart Restaurant Management System
 
-**SODV2201 · Final Project · Assignments 1 and 2 · Tai Tran**
+**SODV2201 · Final Project: Assignment 1, Assignment 2 and fullstack integration · Tai Tran**
 
 A full-stack web app for a fictional Calgary restaurant, **Basil & Brick**.
 Customers browse the menu, order for delivery or pickup, change or cancel an
 order before the kitchen starts, follow it live, book tables or special events,
 and chat with an AI assistant. Staff use an admin dashboard to manage users and
 the menu, move orders through the kitchen, approve bookings, close days and read
-sales and feedback analytics.
+sales and feedback analytics, including an AI sentiment analysis of reviews.
 
 | Part | Built with |
 |---|---|
 | Front end (Assignment 1) | Vite 8, React 19, React Router 8, Context API |
 | Back end (Assignment 2) | Node.js 22+, Express 5 REST API, MySQL 8 (mysql2), express-session with a MySQL session store, bcrypt, helmet, rate limiting |
-| AI assistant | Google Gemini (`gemini-3.5-flash-lite`) called from the server, with a local fallback |
-| Tests | Vitest and Supertest (117 tests), Oxlint |
+| Final project | The two integrated: React consumes the REST API, live updates over Server-Sent Events, sessions with role-based access |
+| AI | Google Gemini (`gemini-3.5-flash-lite`) called from the server for the menu assistant and the review sentiment analysis, each with a local fallback |
+| Tests | Vitest and Supertest (123 tests), Oxlint |
 
 ## Design
 
@@ -100,7 +101,7 @@ serve it: `npm run build`, then `npm start`, and open <http://localhost:4000>.
 | `npm run server` | Start the Express API (restarts when server files change) |
 | `npm run db:setup` | Create or reset the MySQL database with demo data |
 | `npm test` | Run the 34 front-end and shared-rule tests |
-| `npm run test:server` | Run the 83 API tests against a separate test database |
+| `npm run test:server` | Run the 89 API tests against a separate test database |
 | `npm run lint` | Check the code with Oxlint |
 | `npm run build` | Production build of the React app into `dist/` |
 | `npm start` | Start Express in production style, serving the API and `dist/` |
@@ -166,7 +167,9 @@ does not answer in 8 seconds, it answers from the same facts locally. See
 ### Admin (`/admin`)
 - **Dashboard**: orders and sales today, orders in the kitchen, event requests
   waiting, tables booked today, average rating, orders per day or week, most
-  ordered dishes and a written summary of customer feedback.
+  ordered dishes, and an AI sentiment analysis of the reviews: positive,
+  neutral and negative shares, what customers like, what to improve and a
+  short summary.
 - **Orders**: a kitchen board (New → Preparing → Ready) with one button per
   next step, cancel with confirmation, and a searchable history. New orders
   appear without refreshing.
@@ -263,6 +266,7 @@ record, or the guest whose browser made it; admins can open every record.
 | GET, POST | `/notifications`, `/notifications/read-all` | Owner | Your notifications; mark them all read |
 | GET, POST | `/assistant` | Anyone | Assistant info and sample questions; ask a question |
 | GET | `/admin/dashboard?period=week\|month` | Admin | Everything the dashboard shows |
+| GET | `/admin/feedback/sentiment?period=week\|month` | Admin | AI sentiment analysis of the reviews |
 | POST | `/admin/reset-demo` | Admin | Restore the demo data |
 
 Example with curl (macOS or Linux terminal, or Git Bash on Windows):
@@ -341,6 +345,66 @@ word:
 (The last answer needs the demo customer, who has that order.)
 
 ---
+
+## Final project: fullstack integration
+
+The React front end from Assignment 1 and the Express and MySQL back end from
+Assignment 2 run as one system. Every page reads and writes through the REST
+API; the only thing kept in the browser is the cart.
+
+| Integration requirement | How it works | Where |
+|---|---|---|
+| Customer orders submitted through React are stored in and read back from the database | Checkout sends `POST /api/orders`; the order page and the account history read `GET /api/orders` and `GET /api/orders/:code`. A new order can be changed with the item routes. | `src/pages/Checkout.jsx`, `src/pages/OrderStatus.jsx`, `src/services/orderService.js`, `server/src/services/orderService.js` |
+| Reservations and event bookings are created, updated and displayed dynamically | The form asks the server which times are free, then creates, changes or cancels the booking; every open list refreshes when anyone changes a booking. | `src/pages/Reservations.jsx`, `src/services/reservationService.js`, `server/src/services/reservationService.js` |
+| The admin dashboard updates menu items and monitors orders and reservations in real time | After every change the server publishes a short "orders changed" message over Server-Sent Events (`/api/stream`), and each open page reloads only that list. | `server/src/services/live.js`, `src/services/live.js`, `src/context/RestaurantProvider.jsx` |
+| AI integration | The menu assistant and the review sentiment analysis, both with Gemini and a local fallback. | `server/src/services/assistant/`, `server/src/services/sentiment.js` |
+| Proper API calls, state updates and error handling | One fetch wrapper turns server errors into messages the forms show; the restaurant context saves each person's lists in one update and shows a "Try again" banner when the server cannot be reached. | `src/services/api.js`, `src/context/RestaurantProvider.jsx`, `src/components/layout/CustomerLayout.jsx` |
+| Security: sessions and role-based access | Session cookie with a MySQL session store; `requireAuth`, `requireAdmin` and owner filters on the server; protected routes in React. | `server/src/middleware/auth.js`, `src/components/common/ProtectedRoute.jsx` |
+
+### Optional enhancement: AI sentiment analysis of reviews
+
+`GET /api/admin/feedback/sentiment` (admins only) labels every review in the
+chosen period as positive, neutral or negative, lists what customers like and
+what to improve, and writes a two-sentence summary for the manager. With a
+Gemini key the reviews go to Gemini, which must answer in JSON; the server
+checks that answer and keeps it until a new review arrives. Without a key, or if
+Gemini fails, a built-in analysis uses the star rating and opinion words, with
+simple negation such as "not fresh". The dashboard shows which one produced the
+result.
+
+### Development workflow
+
+Assignments 1 and 2 were built commit by commit on `main`. The final phase used
+one branch per change, each merged into `main` with a merge commit, so the
+GitHub history shows the branches:
+
+| Branch | What it changed |
+|---|---|
+| `fix/chat-panel-height` | Kept the chat panel below the header on short screens, and kept the chat button's name for screen readers on phones |
+| `feature/feedback-sentiment` | A shared Gemini client, the sentiment analysis API and its dashboard panel |
+| `fix/first-load-alerts` | Stopped old orders from popping up as new when an admin signs in |
+| `docs/final-project` | This documentation |
+
+### Challenges and how they were solved
+
+- **Two people booking the last table at the same moment.** Checking that a
+  table is free and then inserting can let both requests through. Each booking
+  now inserts one row per half hour into `reservation_slots`, whose primary key
+  (table, date, time) makes MySQL reject the second one. A test sends three
+  requests at once and only one gets the table.
+- **Connecting to MySQL 8.** Its default login method needs the server's public
+  key over a plain local connection, so the pool allows key retrieval only for
+  `localhost`.
+- **Lists from the wrong person after signing in or out.** A reply that arrives
+  after the person changed is dropped, and all of a person's lists are saved in
+  one update. That also fixed old orders popping up as "new" for the admin.
+- **Dates and times.** MySQL stores UTC, and the server runs on the restaurant's
+  time zone (America/Edmonton), so "today" and booking times match Calgary.
+- **Two dev servers.** Vite forwards `/api` to Express on the `PORT` set in
+  `server/.env`, and the app must be opened at the address Vite prints, because
+  another project may already hold port 5173.
+- **One browser, two roles.** Every tab shares the session cookie, so the admin
+  is tested in a private window while the customer uses a normal one.
 
 ## Assignment 1 requirements
 
@@ -428,8 +492,9 @@ main.jsx
     │   ├── middleware/     auth (sessions, roles, ownership), errors, rate limits
     │   ├── routes/         auth, users, menu, orders, reservations, events,
     │   │                   notifications, assistant, admin, stream, health
-    │   ├── services/       the business logic and SQL for each resource
-    │   │   └── assistant/  Gemini client, local engine, sample dataset
+    │   ├── services/       the business logic and SQL for each resource, plus gemini.js
+    │   │   │               (shared AI client) and sentiment.js (review analysis)
+    │   │   └── assistant/  menu assistant: Gemini instructions, local engine, sample dataset
     │   └── utils/          HTTP errors, ID parsing
     └── test/               API tests (Vitest + Supertest)
 ```
@@ -453,7 +518,7 @@ main.jsx
 
 ```bash
 npm test             # 34 tests: prices, validation, menu filters, chart ticks
-npm run test:server  # 83 tests: the whole API against MySQL
+npm run test:server  # 89 tests: the whole API against MySQL
 npm run lint         # 0 warnings
 npm run build        # production build
 ```
@@ -465,8 +530,8 @@ sessions and permissions, admin user rules, menu validation, orders
 (server-side prices, sold-out dishes, editing, kitchen steps, notifications,
 feedback, guest orders moving into a new account), table bookings (smallest
 table, closed days, changes, three simultaneous requests for the last table),
-events, the dashboard numbers, and the assistant, including the Gemini request
-and its fallback.
+events, the dashboard numbers, the assistant and the review sentiment analysis,
+including the Gemini requests and their fallbacks.
 
 ## Development phases
 
@@ -477,7 +542,8 @@ navy and gold redesign with dish photos and 3D effects. Assignment 2: shared
 rules moved to `shared/`, the Express server, MySQL schema and demo data,
 accounts and sessions, the menu, orders, table bookings, events, dashboard and
 assistant APIs, the API tests, connecting the React app to the API, and admin
-user management.
+user management. Final project: polish and bug fixes, the AI review sentiment
+analysis and this documentation, each on its own branch merged into `main`.
 
 ---
 
