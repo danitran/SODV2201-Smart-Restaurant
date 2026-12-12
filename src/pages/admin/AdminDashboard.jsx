@@ -11,10 +11,57 @@ import { EmptyState, Spinner } from '../../components/common/Feedback.jsx'
 import { Icon } from '../../components/common/Icon.jsx'
 import { ConfirmDialog } from '../../components/common/Modal.jsx'
 import { BarList, ColumnChart } from '../../components/admin/Charts.jsx'
+import { FeedbackInsights } from '../../components/admin/FeedbackInsights.jsx'
 
 const PERIODS = {
   week: { label: 'Last 7 days' },
   month: { label: 'Last 4 weeks' },
+}
+
+// The basic summary from the dashboard data, shown if the sentiment analysis cannot load.
+function FeedbackSummary({ reviews }) {
+  return (
+    <div>
+      <h3>Summary</h3>
+      <p>{reviews.summary}</p>
+      {reviews.praise.length > 0 && (
+        <>
+          <h3>Praised for</h3>
+          <ul className="theme-list">
+            {reviews.praise.map((theme) => (
+              <li key={theme.id} className="badge badge--diet">
+                {theme.label} ({theme.count})
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {reviews.complaints.length > 0 && (
+        <>
+          <h3>Complaints about</h3>
+          <ul className="theme-list">
+            {reviews.complaints.map((theme) => (
+              <li key={theme.id} className="badge badge--spicy">
+                {theme.label} ({theme.count})
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <h3>Latest comments</h3>
+      <ul className="quote-list">
+        {reviews.recent.map((entry) => (
+          <li key={entry.id}>
+            <Stars value={entry.rating} /> “{entry.comment || 'No comment'}”
+            <br />
+            <span className="muted small">
+              {entry.name}, order {entry.orderId}, {formatDateTime(entry.createdAt)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
 }
 
 export default function AdminDashboard() {
@@ -160,46 +207,7 @@ export default function AdminDashboard() {
                 items={[5, 4, 3, 2, 1].map((stars) => ({ id: String(stars), label: `${stars} star${stars > 1 ? 's' : ''}`, value: reviews.distribution[stars] }))}
               />
             </div>
-            <div>
-              <h3>Summary</h3>
-              <p>{reviews.summary}</p>
-              {reviews.praise.length > 0 && (
-                <>
-                  <h3>Praised for</h3>
-                  <ul className="theme-list">
-                    {reviews.praise.map((theme) => (
-                      <li key={theme.id} className="badge badge--diet">
-                        {theme.label} ({theme.count})
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              {reviews.complaints.length > 0 && (
-                <>
-                  <h3>Complaints about</h3>
-                  <ul className="theme-list">
-                    {reviews.complaints.map((theme) => (
-                      <li key={theme.id} className="badge badge--spicy">
-                        {theme.label} ({theme.count})
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              <h3>Latest comments</h3>
-              <ul className="quote-list">
-                {reviews.recent.map((entry) => (
-                  <li key={entry.id}>
-                    <Stars value={entry.rating} /> “{entry.comment || 'No comment'}”
-                    <br />
-                    <span className="muted small">
-                      {entry.name}, order {entry.orderId}, {formatDateTime(entry.createdAt)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <FeedbackInsights period={period} refreshKey={liveTick.feedback ?? 0} fallback={<FeedbackSummary reviews={reviews} />} />
           </div>
         )}
       </section>
